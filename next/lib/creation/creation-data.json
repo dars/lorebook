@@ -706,7 +706,55 @@
       "toolProficiency": "遊戲組",
       "originFeatCustom": false,
       "originFeatDescription": "",
-      "description": "〔敘述佔位〕受過軍事訓練的戰士，習於紀律與陣列作戰。（文案待補）"
+      "description": "〔敘述佔位〕受過軍事訓練的戰士，習於紀律與陣列作戰。（文案待補）",
+      "startingEquipment": [
+        {
+          "label": "裝備組合",
+          "gold": 14,
+          "items": [
+            {
+              "name": "矛",
+              "nameEn": "Spear",
+              "quantity": 1
+            },
+            {
+              "name": "短弓",
+              "nameEn": "Shortbow",
+              "quantity": 1
+            },
+            {
+              "name": "箭",
+              "nameEn": "Arrow",
+              "quantity": 20
+            },
+            {
+              "name": "遊戲組",
+              "nameEn": "Gaming Set",
+              "quantity": 1
+            },
+            {
+              "name": "醫療包",
+              "nameEn": "Healer's Kit",
+              "quantity": 1
+            },
+            {
+              "name": "箭袋",
+              "nameEn": "Quiver",
+              "quantity": 1
+            },
+            {
+              "name": "旅行者服裝",
+              "nameEn": "Traveler's Clothes",
+              "quantity": 1
+            }
+          ]
+        },
+        {
+          "label": "領取購裝金幣",
+          "gold": 50,
+          "items": []
+        }
+      ]
     },
     {
       "cn": "賢者",
@@ -724,7 +772,45 @@
       "toolProficiency": "書法工具",
       "originFeatCustom": false,
       "originFeatDescription": "",
-      "description": "〔敘述佔位〕埋首典籍的學者，博聞強記、通曉祕辛。（文案待補）"
+      "description": "〔敘述佔位〕埋首典籍的學者，博聞強記、通曉祕辛。（文案待補）",
+      "startingEquipment": [
+        {
+          "label": "裝備組合",
+          "gold": 8,
+          "items": [
+            {
+              "name": "長棍",
+              "nameEn": "Quarterstaff",
+              "quantity": 1
+            },
+            {
+              "name": "書法工具",
+              "nameEn": "Calligrapher's Supplies",
+              "quantity": 1
+            },
+            {
+              "name": "歷史書",
+              "nameEn": "Book",
+              "quantity": 1
+            },
+            {
+              "name": "羊皮紙",
+              "nameEn": "Parchment",
+              "quantity": 8
+            },
+            {
+              "name": "長袍",
+              "nameEn": "Robe",
+              "quantity": 1
+            }
+          ]
+        },
+        {
+          "label": "領取購裝金幣",
+          "gold": 50,
+          "items": []
+        }
+      ]
     },
     {
       "cn": "侍僧",
@@ -742,7 +828,45 @@
       "toolProficiency": "書法工具",
       "originFeatCustom": false,
       "originFeatDescription": "",
-      "description": "〔敘述佔位〕在神殿中侍奉的信徒，熟稔禮儀與信仰。（文案待補）"
+      "description": "〔敘述佔位〕在神殿中侍奉的信徒，熟稔禮儀與信仰。（文案待補）",
+      "startingEquipment": [
+        {
+          "label": "裝備組合",
+          "gold": 8,
+          "items": [
+            {
+              "name": "書法工具",
+              "nameEn": "Calligrapher's Supplies",
+              "quantity": 1
+            },
+            {
+              "name": "祈禱書",
+              "nameEn": "Book",
+              "quantity": 1
+            },
+            {
+              "name": "聖徽",
+              "nameEn": "Holy Symbol",
+              "quantity": 1
+            },
+            {
+              "name": "羊皮紙",
+              "nameEn": "Parchment",
+              "quantity": 10
+            },
+            {
+              "name": "長袍",
+              "nameEn": "Robe",
+              "quantity": 1
+            }
+          ]
+        },
+        {
+          "label": "領取購裝金幣",
+          "gold": 50,
+          "items": []
+        }
+      ]
     },
     {
       "cn": "罪犯",
@@ -760,7 +884,45 @@
       "toolProficiency": "盜賊工具",
       "originFeatCustom": false,
       "originFeatDescription": "",
-      "description": "〔敘述佔位〕遊走法外的能手，熟悉黑街與不法門路。（文案待補）"
+      "description": "〔敘述佔位〕遊走法外的能手，熟悉黑街與不法門路。（文案待補）",
+      "startingEquipment": [
+        {
+          "label": "裝備組合",
+          "gold": 16,
+          "items": [
+            {
+              "name": "匕首",
+              "nameEn": "Dagger",
+              "quantity": 2
+            },
+            {
+              "name": "盜賊工具",
+              "nameEn": "Thieves' Tools",
+              "quantity": 1
+            },
+            {
+              "name": "撬棍",
+              "nameEn": "Crowbar",
+              "quantity": 1
+            },
+            {
+              "name": "小袋",
+              "nameEn": "Pouch",
+              "quantity": 2
+            },
+            {
+              "name": "旅行者服裝",
+              "nameEn": "Traveler's Clothes",
+              "quantity": 1
+            }
+          ]
+        },
+        {
+          "label": "領取購裝金幣",
+          "gold": 50,
+          "items": []
+        }
+      ]
     }
   ],
   "skills": [

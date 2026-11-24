@@ -65,10 +65,12 @@ export function CreateWizard({
   spells,
   spellsError,
   items = [],
+  customFeats = [],
   customBackgrounds = [],
   customSpecies = [],
   customSpeciesOffline = false,
 }: {
+  customFeats?: import('@/lib/feats/types').CustomFeat[];
   items?: import('@/lib/catalog/types').CatalogItem[];
   spells: ChoiceSpell[];
   spellsError?: string | null;
@@ -209,7 +211,7 @@ export function CreateWizard({
       : null;
 
   const baseCharacter = basePreview();
-  const choiceCatalog = {spells, items, spellError: spellsError};
+  const choiceCatalog = {spells, items, customFeats, spellError: spellsError};
   const choicesReady = !!baseCharacter && validateChoices(baseCharacter, choices, choiceCatalog, 'creation', !deferChoices).length === 0;
   const preview = () => baseCharacter && choicesReady ? applyChoices(baseCharacter, choices, choiceCatalog, 'creation', !deferChoices) : baseCharacter;
   const canNext = baseCanNext && (!['成長選擇','確認'].includes(current) || choicesReady);

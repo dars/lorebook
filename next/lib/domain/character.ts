@@ -1,3 +1,5 @@
+import { BackgroundKits } from '@/lib/backgrounds/equipment';
+import { CustomFeat } from '@/lib/feats/types';
 import { reconcileEquipmentHp } from '@/lib/rules/equipment-effects';
 import {backfillWarlock} from '../rules/warlock';
 import {backfillSorcerer} from '../rules/sorcerer';
@@ -174,6 +176,7 @@ export const Personality = z.object({
 });
 
 export const CharacterFeature = z.object({
+  homebrewFeat: CustomFeat.optional(),
   progressionSource: z.string().optional(),
   name: z.string(),
   nameEn: z.string().default(''),
@@ -298,6 +301,7 @@ export const Character = z.object({
   level: z.number().int().default(1),
   background: z.string().default(''),
   backgroundEn: z.string().default(''),
+  backgroundEquipment: BackgroundKits.optional(),
   /**
    * 背景是否來自使用者自訂。純標示，不參與任何推導。
    *

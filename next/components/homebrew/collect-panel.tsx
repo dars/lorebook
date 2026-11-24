@@ -17,11 +17,13 @@ export function CollectPanel({
   token,
   kind,
   signedIn,
+  category,
   alreadyCollected,
 }: {
   token: string;
   kind: HomebrewKind;
   signedIn: boolean;
+  category?: string;
   /** 這個 token 已經收過幾份。0 以外都只是提示，不阻擋。 */
   alreadyCollected: number;
 }) {
@@ -53,7 +55,7 @@ export function CollectPanel({
           已收進你的收藏紀錄。這是一份複製——作者之後怎麼改都不會影響它。
         </p>
         <AppLink
-          href="/library"
+          href={`/library?category=${encodeURIComponent(category ?? kind)}`}
           className="mt-3 flex min-h-11 items-center justify-center rounded-card border border-gold bg-gold/10 text-body font-bold text-gold"
         >
           前往收藏紀錄

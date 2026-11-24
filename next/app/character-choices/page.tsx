@@ -1,3 +1,4 @@
+import { fetchCustomFeats } from '@/lib/feats/actions';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getAuthState } from '@/lib/supabase/server';
@@ -28,6 +29,8 @@ export default async function CharacterChoicesPage({ searchParams }: {
     const [spells, items, feats] = await Promise.all([fetchChoiceSpells(character), fetchItems(), fetchFeats()]);
     if (spells.error || items.error || feats.error)
         return <OfflineNotice />;
+    const custom = await fetchCustomFeats();
+    if (custom.error) return <OfflineNotice />;
     const context = (await searchParams).mode === 'rest' ? 'rest' : 'backfill';
-    return <ProgressionView initial={character} catalog={{ spells: spells.rows, items: items.rows, feats: feats.rows }} context={context}/>;
+    return <ProgressionView initial={character} catalog={{ customFeats: custom.feats, spells: spells.rows, items: items.rows, feats: feats.rows }} context={context}/>;
 }

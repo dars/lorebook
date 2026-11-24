@@ -1,4 +1,5 @@
 'use client';
+import { HomebrewItemMeta } from '@/components/homebrew/item-meta';
 import { AdventureEmpty } from '@/components/ui/adventure-empty';
 
 import { type ReactNode, useState } from 'react';
@@ -137,7 +138,7 @@ export function SubclassManager({
               {classCn(s.classEn)}・{s.features.length} 個特性（
               {[...new Set(s.features.map((f) => f.level))].sort((a, b) => a - b).join('/')} 級）
             </p>
-            {extras?.[s.id]}
+            {extras?.[s.id] ?? <HomebrewItemMeta kind="subclass" id={s.id} sourceToken={null} sourceNote={null} edited={false} outdated={false} shareToken={null} />}
           </ParchmentCard>
         ))}
       </div>

@@ -1,3 +1,6 @@
+import { applyBackgroundEquipment, backgroundEquipmentIssue } from './background-equipment';
+import { choiceFeats } from '@/lib/feats/choices';
+import { featChoiceId } from '@/lib/feats/types';
 import { reconcileEquipmentHp } from '../equipment-effects';
 import {backfillWarlock} from '../warlock';
 import {backfillSorcerer} from '../sorcerer';
@@ -48,6 +51,8 @@ export function replacementLimit(c: Character, g: ChoiceGroup, context: ChoiceCo
 export function validateChoices(c: Character, selections: Selections, catalog: ChoiceCatalog, context: ChoiceContext, requireComplete = true): ChoiceIssue[] {
     selections = normalizePreparedSelections(c, selections, catalog.spells);
     const groups = choiceGroups(c, catalog, selections), issues: ChoiceIssue[] = [];
+    const backgroundIssue = backgroundEquipmentIssue(c, selections, catalog.items);
+    if (backgroundIssue) issues.push({ group: 'background-equipment', message: backgroundIssue });
     const equipmentIssue = startingEquipmentIssue(c, selections, catalog.items);
     if (equipmentIssue)
         issues.push({ group: 'equipment', message: equipmentIssue });
@@ -126,7 +131,7 @@ export function validateChoices(c: Character, selections: Selections, catalog: C
                 if (g.kind === 'language' && context !== 'backfill' && !before.includes(id) && c.languages.includes(option.name) && !c.progression?.grantedLanguages.includes(option.name))
                     issue(g, '已經會此語言，請選另一種。');
             }
-            if (g.family && !(g.family === 'origin' && ['Skilled', 'Magic Initiate'].includes(id))) {
+            if (g.family && !choiceFeats(c, catalog.customFeats).some(f => featChoiceId(f.id) === id && f.repeatable) && !(g.family === 'origin' && ['Skilled', 'Magic Initiate'].includes(id))) {
                 const key = `${g.family}/${id}`;
                 if (seen.has(key))
                     issue(g, `${option.name} 已在另一個來源選過。`);
@@ -159,9 +164,11 @@ export function validateChoices(c: Character, selections: Selections, catalog: C
     const bgId = bg ? originId(bg.name, bg.nameEn) : '';
     const featOrigins = c.features.filter(f => !f.isCustom && !f.progressionSource && f.source.startsWith('專長') && originId(f.name, f.nameEn)).map(f => ({ id: originId(f.name, f.nameEn), source: featOriginKey(f.source, f.nameEn) }));
     const backfillOrigins = groups.filter(g => /^feat-\d+$/.test(g.id)).flatMap(g => { const f = catalog.feats?.find(f => f.id === selections[g.id]?.[0] && f.data.category === 'O'); return f ? [{ id: f.eng_name ?? '', source: `feat-origin-${g.id}` }] : []; });
-    const allOrigins = [...(bgId ? [{ id: bgId, source: 'background-origin' }] : []), ...origins, ...lessons, ...featOrigins, ...backfillOrigins];
+    const customBackgroundOrigins = c.features.filter(f => f.source.startsWith('背景：') && f.homebrewFeat).map(f => ({ id: featChoiceId(f.homebrewFeat!.id), source: 'background-origin' }));
+    const allOrigins = [...customBackgroundOrigins, ...(bgId ? [{ id: bgId, source: 'background-origin' }] : []), ...origins, ...lessons, ...featOrigins, ...backfillOrigins];
     const originSeen = new Set<string>();
     for (const o of allOrigins) {
+        if (choiceFeats(c, catalog.customFeats).some(f => featChoiceId(f.id) === o.id && f.repeatable)) continue;
         if (o.id === 'Skilled')
             continue;
         if(o.id==='Magic Initiate'&&!selections[`${o.source}/list`]?.length) continue;
@@ -225,7 +232,12 @@ export function applyChoices(c: Character, selections: Selections, catalog: Choi
                     resources.push({ name: `${s.name} · 免費施放`, nameEn: '', max: 1, current: old?.current ?? 1, recovery: g.recovery, display: 'pips', dieFaces: 0, unit: '', progressionSource: key });
                 }
             }
-            else if ((g.kind === 'feature' || g.kind === 'form') && !['equipment', 'equipment-instrument', 'holy-symbol'].includes(g.id) && !g.id.endsWith('/ability') && !g.id.endsWith('/list') && id !== 'already') {
+            else if ((g.kind === 'feature' || g.kind === 'form') && !['equipment', 'equipment-instrument', 'holy-symbol', 'background-equipment', 'background-holy-symbol', 'background-gaming-set'].includes(g.id) && !g.id.endsWith('/ability') && !g.id.endsWith('/list') && id !== 'already') {
+                const customFeat = choiceFeats(c, catalog.customFeats).find(f => featChoiceId(f.id) === id);
+                if (customFeat) {
+                  features.push({ name: customFeat.name, nameEn: customFeat.nameEn, description: customFeat.description, isCustom: true, homebrewFeat: { ...customFeat }, progressionSource: g.id, source: g.family === 'origin' ? `專長：${g.title}` : `戰鬥風格：${g.title}` });
+                  continue;
+                }
                 const label = g.id === 'mastery' ? `武器精通 · ${o?.name ?? id}` : g.kind === 'form' ? `${JSON.parse(id).name} · CR ${JSON.parse(id).cr}${JSON.parse(id).fly ? ' · 飛行' : ''}` : o?.name ?? id;
                 const isSub = ['land', 'champion-style', 'hunters-prey', 'defensive-tactics', 'elemental-affinity', 'fiendish-resilience'].includes(g.id);
                 const source = g.family === 'origin' ? `專長：${g.id === 'human-origin' ? '人類' : g.title}` : /^feat-\d+$/.test(g.id) ? `專長：Lv${g.level}` : `${isSub ? '子職' : '職業'}：${isSub ? c.subclass : c.className} Lv${g.level}`;
@@ -273,7 +285,7 @@ export function applyChoices(c: Character, selections: Selections, catalog: Choi
         else
             result.push({ ...spell });
     } return result; };
-    const equipped = applyStartingEquipment(c, active, catalog.items, context === 'creation');
+    const equipped = applyBackgroundEquipment(applyStartingEquipment(c, active, catalog.items, context === 'creation'), active, catalog.items);
     const result: Character = { ...equipped, progression, features, resources,
         skills: c.skills.map(s => ({ ...s, proficient: skills.has(s.nameEn) || (s.proficient && !c.progression?.grantedSkills.includes(s.nameEn)), expertise: expertise.has(s.nameEn) || (s.expertise === true && !groups.filter(g => g.kind === 'expertise').some(g => baseline(c)[g.id]?.includes(s.nameEn))) })),
         toolProficiencies: [...new Set([...c.toolProficiencies.filter(v => !c.progression?.grantedTools.includes(v)), ...newTools])],

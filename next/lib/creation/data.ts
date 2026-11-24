@@ -1,3 +1,5 @@
+import { CustomFeat } from '@/lib/feats/types';
+import { BackgroundKits } from '@/lib/backgrounds/equipment';
 import { z } from 'zod';
 import { LimitedUse } from '@/lib/homebrew/limited-use';
 
@@ -77,6 +79,8 @@ export const BackgroundOption = z.object({
   abilities: z.array(z.string()),
   skills: z.array(z.string()),
   originFeat: z.string(),
+  customOriginFeat: CustomFeat.optional(),
+  startingEquipment: BackgroundKits.optional(),
   toolProficiency: z.string(),
   originFeatCustom: z.boolean(),
   originFeatDescription: z.string(),

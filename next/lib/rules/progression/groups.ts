@@ -1,3 +1,7 @@
+import { backgroundEquipmentOptions } from './background-equipment';
+import type { CustomFeat } from '@/lib/feats/types';
+import { featChoiceId } from '@/lib/feats/types';
+import { customFeatOptions } from '@/lib/feats/choices';
 import {normalizeOrigins, fixedBackgroundList, magicInitiateSources} from './origins';
 import { ftFlattenEntries } from '@/lib/catalog/fivetools';
 import { featAbilityOptions, featPrereqUnmet } from '../feats';
@@ -16,6 +20,7 @@ export type ChoiceCatalog = {
     spellError?: string | null;
     items: CatalogItem[];
     feats?: CatalogFeat[];
+    customFeats?: CustomFeat[];
     /** 本次升級由主表單處理的專長等級，避免另開一次補選名額。 */
     handledFeatLevel?: number;
 };
@@ -68,6 +73,12 @@ export function choiceGroups(c: Character, catalog: ChoiceCatalog, selected: Sel
         if (['Cleric', 'Paladin'].includes(cls))
             simple('holy-symbol', '起始裝備 · 聖徽', 1, 1, opts(['Amulet|護符', 'Emblem|徽記', 'Reliquary|聖物匣']));
     }
+    if (c.backgroundEquipment?.length) {
+      simple('background-equipment', '背景起始物資', 1, 1, [...backgroundEquipmentOptions(c), { id: 'already', name: '已經領取', detail: '只登記，不再加入裝備與金幣。' }]);
+      const kit = c.backgroundEquipment[Number(values('background-equipment')[0])];
+      if (kit?.items.some(i => i.nameEn === 'Holy Symbol')) simple('background-holy-symbol', '背景裝備 · 聖徽', 1, 1, opts(['Amulet|護符', 'Emblem|徽記', 'Reliquary|聖物匣']));
+      if (kit?.items.some(i => i.nameEn === 'Gaming Set')) simple('background-gaming-set', '背景裝備 · 遊戲組', 1, 1, opts(['Dice Set|骰子套組', 'Playing Cards|紙牌']));
+    }
     const maxRing = maxSpellRingFor(CLASS_PROGRESSION[cls], lv);
     const baseCantrips = CANTRIPS_KNOWN[cls]?.[lv - 1] ?? 0;
     spell('cantrips', '職業戲法', 1, baseCantrips, [cls], 0, 0, { family: 'base-cantrips', replace: { when: cls === 'Wizard' ? 'long' : 'level', count: 1 } });
@@ -83,7 +94,7 @@ export function choiceGroups(c: Character, catalog: ChoiceCatalog, selected: Sel
     const skill = (id: string, title: string, level: number, count: number, from = skillOptions, expertise = false) => simple(id, title, level, count, from, { kind: expertise ? 'expertise' : 'skill', family: expertise ? 'expertise' : 'skill' });
     const language = (id: string, title: string, level: number, count: number, options = LANGUAGES) => simple(id, title, level, count, options, { kind: 'language', family: 'language' });
     language('creation-languages', '額外語言', 1, 2, LANGUAGES.slice(1, 10));
-    const style = (id: string, level: number, extra: Option[] = []) => simple(id, '戰鬥風格', level, 1, [...STYLES, ...extra], { detail: 'SRD 5.2.1 收錄四種戰鬥風格；此處只列 SRD 內容。', family: 'style', replace: cls === 'Fighter' ? { when: 'level', count: 1, budget: 'style' } : undefined });
+    const style = (id: string, level: number, extra: Option[] = []) => simple(id, '戰鬥風格', level, 1, [...STYLES, ...extra, ...customFeatOptions(c, catalog.customFeats ?? [], 'style')], { detail: '可選系統或收藏的戰鬥風格；自創內容依說明自行套用效果。', family: 'style', replace: cls === 'Fighter' ? { when: 'level', count: 1, budget: 'style' } : undefined });
     for (const level of asiLevelsFor(cls)) {
         if (level > lv || level === catalog.handledFeatLevel)
             continue;
@@ -156,7 +167,7 @@ export function choiceGroups(c: Character, catalog: ChoiceCatalog, selected: Sel
         simple('metamagic', '超魔', 2, 2 + Number(lv >= 10) * 2 + Number(lv >= 17) * 2, METAMAGIC, { replace: { when: 'level', count: 1 } });
     if (cls === 'Wizard')
         skill('scholar', '學者 · 專精', 2, 1, skillOptions.filter(s => ['Arcana', 'History', 'Investigation', 'Medicine', 'Nature', 'Religion'].includes(s.id)), true);
-    const origin = (id: string, title: string, level: number) => simple(id, title, level, 1, ORIGINS, { family: 'origin' });
+    const origin = (id: string, title: string, level: number) => simple(id, title, level, 1, [...ORIGINS, ...customFeatOptions(c, catalog.customFeats ?? [], 'origin')], { family: 'origin' });
     if (c.speciesEn === 'Human')
         origin('human-origin', '人類 · 額外起源專長', 1);
     // 背景專長已有名稱，但過去沒有其內部選擇。僅辨識內建專長，不猜自創內容。
@@ -305,6 +316,7 @@ export function choiceGroups(c: Character, catalog: ChoiceCatalog, selected: Sel
     const pendingSkills = groups.flatMap(g => g.kind === 'skill' ? values(g.id) : g.kind === 'mixed' ? values(g.id).filter(v => v.startsWith('skill:')).map(v => v.slice(6)) : []);
     for (const g of groups)
         for (const o of g.options) {
+            if (g.family === 'origin' && c.features.some(f => f.source.startsWith('背景：') && f.homebrewFeat && !f.homebrewFeat.repeatable && featChoiceId(f.homebrewFeat.id) === o.id)) o.disabledReason = '背景已取得，請選另一個專長';
             if (g.family === 'origin' && bgOrigin === o.id && !['Skilled', 'Magic Initiate'].includes(o.id))
                 o.disabledReason = '背景已取得，請選另一個專長';
             if (g.kind === 'skill') {

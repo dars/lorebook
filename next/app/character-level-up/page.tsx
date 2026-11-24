@@ -1,3 +1,4 @@
+import { fetchCustomFeats } from '@/lib/feats/actions';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
@@ -54,10 +55,11 @@ export default async function LevelUpPage({
       fetchChoiceSpells(character), fetchItems(),
     ]);
 
+  const customFeats = await fetchCustomFeats();
   return (
     <LevelUpView
       initial={character}
-      choiceCatalog={{spells:spells.rows,spellError:spells.error,items:items.rows,feats:feats.rows}}
+      choiceCatalog={{customFeats:customFeats.feats,spells:spells.rows,spellError:spells.error || customFeats.error,items:items.rows,feats:feats.rows}}
       mode={subclassOnly ? 'subclass' : 'level-up'}
       subclasses={subclasses}
       customSubclasses={custom}

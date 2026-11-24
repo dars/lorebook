@@ -1,4 +1,9 @@
 'use client';
+import { HomebrewItemMeta } from '@/components/homebrew/item-meta';
+import { useRouter } from 'next/navigation';
+import type { CustomFeat } from '@/lib/feats/types';
+import type { CatalogItem } from '@/lib/catalog/types';
+import { BackgroundEquipmentEditor } from './equipment-editor';
 import { AdventureEmpty } from '@/components/ui/adventure-empty';
 
 import { type ReactNode, useId, useState } from 'react';
@@ -44,11 +49,15 @@ const EMPTY: CustomBackground = {
 
 export function BackgroundManager({
   initial,
+  feats = [],
+  items = [],
   embedded,
   search = '',
   extras,
 }: {
   initial: CustomBackground[];
+  feats?: CustomFeat[];
+  items?: CatalogItem[];
   embedded?: boolean;
   search?: string;
   /**
@@ -59,6 +68,7 @@ export function BackgroundManager({
    */
   extras?: Record<string, ReactNode>;
 }) {
+  const router = useRouter();
   const [list, setList] = useState(initial);
   const [editing, setEditing] = useState<CustomBackground | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<CustomBackground | null>(null);
@@ -67,9 +77,10 @@ export function BackgroundManager({
 
   const save = async () => {
     if (!editing || !isValid(editing)) return;
-    const b = { ...editing, id: editing.id || newCharacterId() };
+    let b = { ...editing, id: editing.id || newCharacterId() };
     const r = await upsertCustomBackground(b);
     if (r.error) return setError(r.error);
+    b = r.background ?? b;
     setList((prev) => {
       const i = prev.findIndex((x) => x.id === b.id);
       if (i < 0) return [...prev, b];
@@ -79,6 +90,7 @@ export function BackgroundManager({
     });
     setEditing(null);
     setError(null);
+    router.refresh();
   };
 
   const remove = async (b: CustomBackground) => {
@@ -152,7 +164,7 @@ export function BackgroundManager({
               {b.originFeatCustom && '（自訂）'}
               {b.toolProficiency && `・${b.toolProficiency}`}
             </p>
-            {extras?.[b.id]}
+            {extras?.[b.id] ?? <HomebrewItemMeta kind="background" id={b.id} sourceToken={null} sourceNote={null} edited={false} outdated={false} shareToken={null} />}
           </ParchmentCard>
         ))}
       </div>
@@ -251,6 +263,11 @@ export function BackgroundManager({
 
             <div className="mt-4">
               <FieldLabel>起源專長</FieldLabel>
+              <label className="mb-3 block text-small text-text-secondary">從收藏選用自創起源專長
+                <select aria-label="收藏的起源專長" value={editing.customOriginFeat?.id ?? ''} className="mt-1 min-h-11 w-full rounded-chip border border-border bg-surface-2 px-3" onChange={e => { const f = feats.find(f => f.id === e.target.value && f.category === 'origin'); if (f) setEditing({ ...editing, customOriginFeat: { ...f }, originFeat: f.name, originFeatDescription: f.description, originFeatCustom: true }); }}>
+                  <option value="">選擇收藏…</option>{feats.filter(f => f.category === 'origin').map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+                </select>
+              </label>
               <div className="mb-2 flex gap-2">
                 {[false, true].map((custom) => (
                   <button
@@ -260,6 +277,7 @@ export function BackgroundManager({
                       set('originFeatCustom', custom);
                       set('originFeat', custom ? '' : ORIGIN_FEAT_CHOICES[0]);
                       set('originFeatDescription', '');
+                      set('customOriginFeat', undefined);
                     }}
                     className={`min-h-11 flex-1 rounded-card border text-ui ${
                       editing.originFeatCustom === custom
@@ -279,7 +297,7 @@ export function BackgroundManager({
                     autoComplete="off"
                     spellCheck={false}
                     value={editing.originFeat}
-                    onChange={(e) => set('originFeat', e.target.value)}
+                    onChange={(e) => setEditing({ ...editing, originFeat: e.target.value, customOriginFeat: undefined })}
                     maxLength={FEAT_NAME_MAX}
                     placeholder="專長名稱，例：荒野嚮導"
                     className="min-h-11 w-full rounded-chip border border-border bg-surface-2 px-3 text-body text-text-primary"
@@ -287,14 +305,14 @@ export function BackgroundManager({
                   <textarea
                     aria-label="自訂起源專長說明"
                     value={editing.originFeatDescription}
-                    onChange={(e) => set('originFeatDescription', e.target.value)}
+                    onChange={(e) => setEditing({ ...editing, originFeatDescription: e.target.value, customOriginFeat: undefined })}
                     maxLength={FEAT_DESC_MAX}
                     rows={3}
                     placeholder="說明（選填）：這個專長做什麼…"
                     className="mt-2 w-full rounded-card border border-border bg-surface-2 p-3 text-ui text-text-primary"
                   />
                   <p className="mt-1 text-small text-text-secondary">
-                    自訂專長僅為顯示文字，不會產生規則效果——數值請自行與 DM 確認。
+                    自行填寫的專長也會收進收藏，可獨立分享及選用。效果以文字記錄，數值請自行與 DM 確認。
                   </p>
                 </>
               ) : (
@@ -317,6 +335,7 @@ export function BackgroundManager({
               )}
             </div>
 
+            <BackgroundEquipmentEditor value={editing.startingEquipment ?? []} items={items} onChange={startingEquipment => set('startingEquipment', startingEquipment)} />
             <div className="mt-4">
               <FieldLabel htmlFor={`${uid}-tool`}>工具熟練（選填）</FieldLabel>
               <input

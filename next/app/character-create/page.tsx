@@ -1,3 +1,4 @@
+import { fetchCustomFeats } from '@/lib/feats/actions';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
@@ -35,6 +36,8 @@ export default async function CharacterCreatePage() {
     abilities: b.abilities,
     skills: b.skills,
     originFeat: b.originFeat,
+    customOriginFeat: b.customOriginFeat,
+    startingEquipment: b.startingEquipment,
     toolProficiency: b.toolProficiency,
     originFeatCustom: b.originFeatCustom,
     originFeatDescription: b.originFeatDescription,
@@ -46,10 +49,12 @@ export default async function CharacterCreatePage() {
   // 敘述卡、體型選擇、種族技能全部走與內建同一段程式碼（D4）。
   const { species, error: speciesError } = await fetchCustomSpecies();
 
+  const { feats: customFeats, error: customFeatsError } = await fetchCustomFeats();
   return (
     <CreateWizard
+      customFeats={customFeats}
       spells={spells}
-      spellsError={spellsError}
+      spellsError={spellsError || customFeatsError}
       items={items}
       customBackgrounds={custom}
       customSpecies={species.map(toSpeciesOption)}

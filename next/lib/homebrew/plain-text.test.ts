@@ -83,7 +83,7 @@ describe('parseHomebrew', () => {
   });
 
   it('認不得的 kind 回 null——舊版開到新型別的連結不該當掉', () => {
-    expect(parseHomebrew('feat', { id: 'x', name: 'y' })).toBeNull();
+    expect(parseHomebrew('unknown-kind', { id: 'x', name: 'y' })).toBeNull();
     expect(parseHomebrew(undefined, background)).toBeNull();
   });
 

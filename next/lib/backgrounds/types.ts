@@ -1,3 +1,5 @@
+import { CustomFeat } from '@/lib/feats/types';
+import { BackgroundKits } from '@/lib/backgrounds/equipment';
 import { z } from 'zod';
 
 /**
@@ -14,6 +16,8 @@ export const CustomBackground = z.object({
   /** 恰 2 個技能中文名。 */
   skills: z.array(z.string()),
   originFeat: z.string(),
+  customOriginFeat: CustomFeat.refine(f => f.category === 'origin', '背景只能選用起源專長').optional(),
+  startingEquipment: BackgroundKits.optional(),
   toolProficiency: z.string().default(''),
   /** true＝使用者自訂的起源專長（名稱可與 SRD 同名，模式由此旗標決定）。 */
   originFeatCustom: z.boolean().default(false),
@@ -42,6 +46,7 @@ export const NAME_MAX = 20;
 
 /** 2024 背景建構規則：恰 3 個能力候選、恰 2 個技能、名稱非空。 */
 export function isValid(b: Partial<CustomBackground>): boolean {
+  if (b.startingEquipment && !BackgroundKits.safeParse(b.startingEquipment).success) return false;
   if (!b.name?.trim()) return false;
   if ((b.abilities?.length ?? 0) !== 3) return false;
   if ((b.skills?.length ?? 0) !== 2) return false;

@@ -9,7 +9,7 @@ import { createClient } from '@/lib/supabase/server';
  * 自訂背景的讀寫。
  *
  * 文件模式（`data jsonb` ＋ 提升的 `name` 欄位）與角色相同；own-row RLS 是
- * 授權邊界，因此查詢不必再帶 user_id。
+ * 授權邊界，查詢與寫入皆明確限定 user_id。
  */
 
 export async function fetchCustomBackgrounds(): Promise<{
@@ -17,9 +17,12 @@ export async function fetchCustomBackgrounds(): Promise<{
   error: string | null;
 }> {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { backgrounds: [], error: '需要登入' };
   const { data, error } = await supabase
     .from('user_backgrounds')
     .select('data')
+    .eq('user_id', user.id)
     .is('deleted_at', null)
     .order('created_at');
 
@@ -36,9 +39,10 @@ export async function fetchCustomBackgrounds(): Promise<{
 
 export async function upsertCustomBackground(
   b: CustomBackground,
-): Promise<{ error: string | null }> {
+): Promise<{ error: string | null; background?: CustomBackground }> {
   const parsed = CustomBackground.safeParse(b);
   if (!parsed.success) return { error: '背景資料格式有誤' };
+
 
   const supabase = await createClient();
   const {
@@ -52,13 +56,13 @@ export async function upsertCustomBackground(
   //
   // user_id 明確帶上：主鍵是 (user_id, id)，靠 default auth.uid() 也會對，
   // 但寫出來的意圖比較清楚，也少一個「RLS 是唯一防線」的地方。
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('user_backgrounds')
-    .upsert({ id: b.id, user_id: user.id, name: b.name, data: parsed.data });
+    .upsert({ id: b.id, user_id: user.id, name: b.name, data: parsed.data }, { onConflict: 'user_id,id' }).select('data').single();
 
   if (error) return { error: error.message };
   revalidatePath('/library');
-  return { error: null };
+  return { error: null, background: CustomBackground.parse(data.data) };
 }
 
 /** 軟刪除。既有角色不受影響——背景在建角時已快照進角色卡。 */

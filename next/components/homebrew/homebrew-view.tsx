@@ -54,6 +54,7 @@ export function HomebrewView({
         )}
       </ParchmentCard>
 
+      {content.kind === 'feat' && <ParchmentCard className="mt-3 p-4"><p className="text-gold">{content.data.category === 'origin' ? '起源專長' : '戰鬥風格'}{content.data.repeatable ? ' · 可重複取得' : ''}</p><p className="mt-2 whitespace-pre-wrap text-text-primary">{content.data.description}</p><p className="mt-3 text-small text-text-secondary">以文字記錄效果；採用後請依說明自行套用。</p></ParchmentCard>}
       {content.kind === 'background' && <BackgroundBody b={content.data} />}
       {content.kind === 'subclass' && <SubclassBody s={content.data} />}
       {content.kind === 'species' && <SpeciesBody s={content.data} />}
@@ -62,7 +63,7 @@ export function HomebrewView({
       {actions && <div className="mt-5">{actions}</div>}
 
       <p className="mt-6 text-tiny leading-relaxed text-text-secondary">
-        自創內容由使用者自行撰寫，僅為顯示文字，不會產生規則效果，也未經任何
+        自創內容由使用者自行撰寫。只有明確設定的裝備、金幣與次數等欄位會自動套用，其他說明請自行執行；內容未經任何
         平衡審核。是否採用請與你的 DM 確認。
       </p>
     </main>

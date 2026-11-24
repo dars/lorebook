@@ -64,6 +64,7 @@ export default async function SharedHomebrewPage({ params }: Props) {
         <CollectPanel
           token={token}
           kind={result.content.kind}
+          category={result.content.kind === 'feat' ? result.content.data.category : result.content.kind}
           signedIn={signedIn}
           alreadyCollected={signedIn ? await countCollected(token) : 0}
         />

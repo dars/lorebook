@@ -1,4 +1,5 @@
 'use client';
+import { HomebrewItemMeta } from '@/components/homebrew/item-meta';
 import { Choices } from '@/components/ui/choice-chips';
 import { LimitedUseFields } from '@/components/homebrew/limited-use-fields';
 import { AdventureEmpty } from '@/components/ui/adventure-empty';
@@ -162,7 +163,7 @@ export function SpeciesManager({
             <p className="mt-1 text-small text-text-secondary">
               {summary(s)}
             </p>
-            {extras?.[s.id]}
+            {extras?.[s.id] ?? <HomebrewItemMeta kind="species" id={s.id} sourceToken={null} sourceNote={null} edited={false} outdated={false} shareToken={null} />}
           </ParchmentCard>
         ))}
       </div>

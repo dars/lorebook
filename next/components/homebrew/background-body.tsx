@@ -1,3 +1,4 @@
+import { CoinAmount } from '@/components/character/coins';
 import { CustomBadge } from '@/components/character/custom-badge';
 import { ParchmentCard } from '@/components/ui/decorations';
 import type { CustomBackground } from '@/lib/backgrounds/types';
@@ -44,6 +45,7 @@ export function BackgroundBody({ b }: { b: CustomBackground }) {
           </p>
         )}
       </ParchmentCard>
+      {!!b.startingEquipment?.length && <ParchmentCard className="p-4"><h3 className="text-gold">起始物資（擇一）</h3>{b.startingEquipment.map((kit, i) => <div key={i} className="mt-2 text-small text-text-primary"><span>{kit.label} · </span><CoinAmount cp={kit.gold * 100} /><p className="text-text-secondary">{kit.items.map(item => `${item.name} ×${item.quantity}`).join('、')}</p></div>)}</ParchmentCard>}
     </div>
   );
 }

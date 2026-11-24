@@ -216,6 +216,7 @@ export function buildCharacter(input: CreationInput, id: string): Character {
     })),
     {
       name: background.originFeat,
+      ...(background.customOriginFeat ? { homebrewFeat: background.customOriginFeat } : {}),
       nameEn: '',
       description: background.originFeatDescription,
       source: `背景：${background.cn}`,
@@ -236,6 +237,7 @@ export function buildCharacter(input: CreationInput, id: string): Character {
     level: 1,
     background: background.cn,
     backgroundEn: background.en,
+    ...(background.startingEquipment ? { backgroundEquipment: background.startingEquipment } : {}),
     backgroundIsCustom: background.isCustom,
     alignment: input.alignment ?? '',
     alignmentEn: input.alignmentEn ?? '',
