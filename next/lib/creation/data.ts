@@ -4,13 +4,9 @@ import { LimitedUse } from '@/lib/homebrew/limited-use';
 import raw from './creation-data.json';
 
 /**
- * 建角選項資料，由 `tool/export_creation_data.dart` 自 Flutter 端匯出。
- *
- * **匯出而非手抄**：28 個選項物件、687 行資料，手動轉寫必然出錯，而且錯在
- * 資料裡不會有編譯錯誤——只會讓某個種族少一個特性、某個職業少一個可選技能，
- * 難以察覺。與 golden 對照是同一套紀律。
- *
- * 資料更新時重跑匯出器，不要手改這份 JSON。
+ * 建角選項最初由 Flutter 匯出；舊實作與匯出器已退場，現在直接維護 JSON。
+ * 敘述文案可獨立調整；規則欄位的變動仍須依 SRD 5.2 核對並以測試驗證，
+ * 避免改文案時意外改到技能、體型或特性。
  */
 
 /**

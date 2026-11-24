@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import Image from 'next/image';
 
 import { EditorSheet } from '@/components/ui/editor-sheet';
 import { ParchmentCard } from '@/components/ui/decorations';
@@ -119,27 +120,49 @@ export function DescCard({
   description,
   chips,
   traits,
+  artwork,
 }: {
   title: string;
   titleEn?: string;
   description?: string;
   chips?: ReactNode;
   traits?: ReactNode;
+  artwork?: string;
 }) {
   return (
     <ParchmentCard className="mt-3 px-4 py-3">
-      <div className="flex items-baseline gap-2">
-        <span className="font-display text-[17px] font-bold text-gold">{title}</span>
-        {titleEn && (
-          <span className="font-label text-small text-text-primary/70">{titleEn}</span>
+      <div
+        className={artwork
+          ? 'grid grid-cols-[minmax(0,1fr)_80px] items-center gap-3 medium:grid-cols-[minmax(0,1fr)_140px] medium:gap-5'
+          : undefined}
+      >
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-baseline gap-2">
+            <span className="font-display text-[17px] font-bold text-gold">{title}</span>
+            {titleEn && (
+              <span className="font-label text-small text-text-primary/70">{titleEn}</span>
+            )}
+          </div>
+          {description && (
+            <p className="mt-1.5 text-ui leading-relaxed text-text-secondary">
+              {description}
+            </p>
+          )}
+          {chips && <div className="mt-2.5 flex flex-wrap gap-1.5">{chips}</div>}
+        </div>
+        {artwork && (
+          <Image
+            key={artwork}
+            src={artwork}
+            alt=""
+            width={320}
+            height={480}
+            unoptimized
+            draggable={false}
+            className="pointer-events-none h-30 w-20 select-none object-contain medium:h-52.5 medium:w-35"
+          />
         )}
       </div>
-      {description && (
-        <p className="mt-1.5 text-ui leading-relaxed text-text-secondary">
-          {description}
-        </p>
-      )}
-      {chips && <div className="mt-2.5 flex flex-wrap gap-1.5">{chips}</div>}
       {traits && (
         <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-border/40 pt-2.5">
           {traits}

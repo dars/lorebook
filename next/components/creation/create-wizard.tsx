@@ -1,9 +1,12 @@
 'use client';
 
+import { limitedUseLabel } from '@/lib/homebrew/limited-use';
+
 import { ChoiceEditor } from '@/components/progression/choice-editor';
 import { applyChoices, validateChoices } from '@/lib/rules/progression/engine';
 import type { Selections } from '@/lib/rules/progression/groups';
-import { ClassIcon } from '@/components/ui/class-icon';
+import { CLASS_ARTWORK } from '@/lib/ui/class-artwork';
+import { IllustratedOptionPicker } from './illustrated-option-picker';
 import { useState } from 'react';
 import { computeAc } from '@/lib/rules/ac';
 
@@ -48,6 +51,7 @@ import { useFormDraft } from '@/lib/hooks/use-form-draft';
 import { newCharacterId } from '@/lib/creation/id';
 import type { Spell } from '@/lib/domain/character';
 import { AbilityStep, type Method } from './ability-step';
+import { SpeciesPicker, SPECIES_ARTWORK } from './species-picker';
 
 /**
  * 建角精靈，對照 Flutter 端的 `CharacterCreatePage`。
@@ -322,8 +326,8 @@ export function CreateWizard({
 
       <div className="mt-5">
         {current === '基本' && (
-          // 夠寬就把角色圖擺到左邊，與名稱／陣營／種族並排。單欄時圖是 4:5 的
-          // 直式，會把下面的欄位整個推到摺線以下——第一步就要捲才看得到名稱。
+          <>
+          {/* 種族選項獨立佔滿頁寬，避免插畫卡被角色圖欄擠窄。 */}
           <div className="grid gap-x-6 gap-y-4 medium:grid-cols-[200px_minmax(0,1fr)] medium:items-start">
             <PortraitPicker file={portraitFile} onPick={setPortraitFile} />
             <div>
@@ -353,18 +357,13 @@ export function CreateWizard({
                 </option>
               ))}
             </select>
+            </div>
+          </div>
 
             <SectionTitle en="SPECIES" cn="種族" />
-            <SpeciesHint
-              hasCustom={customSpecies.length > 0}
-              offline={customSpeciesOffline}
-            />
-            <OptionChips
-              ariaLabel="種族"
-              options={allSpecies.map((s) => ({
-                key: s.cn,
-                label: s.cn + (s.isCustom ? '（自訂）' : ''),
-              }))}
+            <p className="mb-3 text-small text-text-secondary">選擇你的冒險者種族，查看天生能力與特性。</p>
+            <SpeciesPicker
+              options={allSpecies}
               selected={speciesCn}
               onSelect={(k) => {
                 setSpeciesCn(k);
@@ -376,6 +375,7 @@ export function CreateWizard({
               <DescCard
                 title={species.cn + (species.isCustom ? '（自訂）' : '')}
                 titleEn={species.en}
+                artwork={species.isCustom ? undefined : SPECIES_ARTWORK[species.en]}
                 description={species.description}
                 chips={
                   <>
@@ -395,9 +395,7 @@ export function CreateWizard({
                   ...species.abilities.map((a) => (
                     <TraitChip
                       key={`ability-${a.name}`}
-                      name={`${a.name}（${
-                        a.uses === 'proficiency' ? '熟練加值' : a.uses
-                      } 次／${a.recovery === 'short' ? '短休' : '長休'}）`}
+                      name={`${a.name}（${limitedUseLabel(a)}）`}
                       nameEn=""
                       description={a.description}
                     />
@@ -434,15 +432,22 @@ export function CreateWizard({
                 </div>
               </>
             )}
+            <div className="mt-4">
+              <SpeciesHint
+                hasCustom={customSpecies.length > 0}
+                offline={customSpeciesOffline}
+              />
             </div>
-          </div>
+          </>
         )}
 
         {current === '職業' && (
           <>
-            <OptionChips
+            <p className="mb-3 text-small text-text-secondary">選擇你的冒險職業，查看擅長的能力與戰鬥方式。</p>
+            <IllustratedOptionPicker
               ariaLabel="職業"
-              options={CLASSES.map((c) => ({ key: c.cn, label: c.cn, icon: <ClassIcon name={c.en} /> }))}
+              columns="classes"
+              options={CLASSES.map((c) => ({ key: c.cn, label: c.cn, subtitle: c.en, artwork: CLASS_ARTWORK[c.en] }))}
               selected={classCn}
               onSelect={(k) => {
                 setClassCn(k);
@@ -458,6 +463,7 @@ export function CreateWizard({
               <DescCard
                 title={cls.cn}
                 titleEn={cls.en}
+                artwork={CLASS_ARTWORK[cls.en]}
                 description={cls.description}
                 chips={
                   <>
