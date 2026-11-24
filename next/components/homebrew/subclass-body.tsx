@@ -52,6 +52,7 @@ export function SubclassBody({ s }: { s: CustomSubclass }) {
                   <div key={i}>
                     <p className="text-body font-semibold text-text-primary">
                       {f.name}
+                      {f.sharedResource && <span className="ml-2 text-tiny font-normal text-text-secondary">共用引導神力 · 每次消耗 1 次</span>}
                       {f.limitedUse && (
                         <span className="ml-2 text-tiny font-normal text-text-secondary">
                           {limitedUseLabel(f.limitedUse)}

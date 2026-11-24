@@ -1,3 +1,4 @@
+import { limitedUseMax, limitedUseScaling } from '@/lib/rules/limited-use';
 import {backfillWarlock} from '@/lib/rules/warlock';
 import {backfillSorcerer} from '@/lib/rules/sorcerer';
 import {backfillRanger} from '@/lib/rules/ranger';
@@ -261,7 +262,7 @@ export function buildCharacter(input: CreationInput, id: string): Character {
     toolProficiencies: background.toolProficiency ? [background.toolProficiency] : [],
     resources: [
       ...deriveClassResources(cls.en, 1, abilityScores),
-      ...speciesResources(species, PB),
+      ...speciesResources(species, PB, { spellcastingAbility: cls.spellAbility, abilityScores, equipment: [] }),
     ],
     hitDieFaces: cls.hitDie,
   })))))))));
@@ -278,9 +279,10 @@ export function buildCharacter(input: CreationInput, id: string): Character {
 export function speciesResources(
   species: SpeciesOption,
   pb: number,
+  casting?: Parameters<typeof limitedUseMax>[2],
 ): ClassResource[] {
   return species.abilities.map((a) => {
-    const max = a.uses === 'proficiency' ? pb : a.uses;
+    const max = limitedUseMax(a, pb, casting);
     return {
       name: a.name,
       nameEn: '',
@@ -291,7 +293,7 @@ export function speciesResources(
       dieFaces: 0,
       unit: '',
       // 固定次數不標記——省略即固定（見 domain 的 ClassResource.scaling）。
-      ...(a.uses === 'proficiency' ? { scaling: 'proficiency' as const } : {}),
+      ...limitedUseScaling(a),
     };
   });
 }

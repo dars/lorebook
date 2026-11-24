@@ -18,6 +18,7 @@ export const SubclassFeature = z.object({
   name: z.string(),
   description: z.string().default(''),
   limitedUse: LimitedUse.optional(),
+  sharedResource: z.literal('Channel Divinity').optional(),
 });
 
 export const CustomSubclass = z.object({
@@ -35,6 +36,8 @@ export const CustomSubclass = z.object({
    */
   levels: z.array(z.number().int()),
   features: z.array(SubclassFeature).default([]),
+}).refine(s => s.features.every(f => !f.sharedResource || (!f.limitedUse && ['Cleric', 'Paladin'].includes(s.classEn))), {
+  message: '共用引導神力僅適用牧師或聖騎士，且不能同時設定獨立次數',
 });
 
 export type SubclassFeature = z.infer<typeof SubclassFeature>;
@@ -74,6 +77,7 @@ export function validate(b: Partial<CustomSubclass>): string | null {
     if (!featureLevelsFor(b.classEn).includes(feature.level)) {
       return '特性等級需符合母職業的子職等級';
     }
+    if (feature.sharedResource && (feature.limitedUse || !['Cleric', 'Paladin'].includes(b.classEn))) return '共用引導神力僅適用牧師或聖騎士，且不能同時設定獨立次數';
     if (feature.limitedUse && !LimitedUse.safeParse(feature.limitedUse).success) {
       return '有限次數能力需選擇合法次數與短休或長休';
     }

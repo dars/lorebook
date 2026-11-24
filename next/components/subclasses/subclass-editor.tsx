@@ -51,7 +51,7 @@ export function SubclassEditor({
       levels,
       // 換職業時保留仍在新等級表內的特性，其餘捨棄——
       // 戰士的 7 級特性搬到牧師身上沒有意義。
-      features: value.features.filter((f) => levels.includes(f.level)),
+      features: value.features.filter((f) => levels.includes(f.level)).map(f => ['Cleric', 'Paladin'].includes(classEn) ? f : { ...f, sharedResource: undefined }),
     });
   };
 
@@ -181,17 +181,19 @@ export function SubclassEditor({
                         placeholder="說明（選填）"
                         className="mt-2 w-full rounded-card border border-border bg-surface-2 p-2 text-ui text-text-primary"
                       />
-                      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-small text-text-primary">
-                        <input
-                          type="checkbox"
-                          checked={!!f.limitedUse}
-                          onChange={(e) => setFeature(i, {
-                            limitedUse: e.target.checked ? { uses: 1, recovery: 'long' } : undefined,
-                          })}
-                          className="accent-gold"
-                        />
-                        有限次數能力
+                      <label className="flex min-h-11 flex-wrap items-center gap-2 text-small text-text-primary">使用次數
+                        <select aria-label={`${level} 級特性使用次數`} className="min-h-11 rounded-chip border border-border bg-surface-2 px-2"
+                          value={f.sharedResource ? 'channel' : f.limitedUse ? 'limited' : 'none'}
+                          onChange={e => setFeature(i, {
+                            limitedUse: e.target.value === 'limited' ? { uses: 1, recovery: 'long' } : undefined,
+                            sharedResource: e.target.value === 'channel' ? 'Channel Divinity' : undefined,
+                          })}>
+                          <option value="none">無次數限制／僅說明</option>
+                          <option value="limited">獨立次數</option>
+                          {['Cleric', 'Paladin'].includes(value.classEn) && <option value="channel">共用引導神力</option>}
+                        </select>
                       </label>
+                      {f.sharedResource && <p className="mt-2 text-small text-text-secondary">每次消耗 1 次職業的引導神力，與其他引導神力能力共用。上限隨職業等級增加，短休恢復 1 次，長休全部恢復。</p>}
                       {f.limitedUse && (
                         <>
                           <LimitedUseFields

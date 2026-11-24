@@ -14,7 +14,7 @@ export const equipmentEffectActive = (item: Equipment) =>
   canEquip(item) && item.quantity > 0 && item.equipped && (!item.requiresAttunement || item.attuned);
 
 /** 同名物品效果不重複；未啟用的副本不能擋住生效中的那一件。 */
-export function activeEffectItems(c: Character): Equipment[] {
+export function activeEffectItems(c: Pick<Character, 'equipment'>): Equipment[] {
   const seen = new Set<string>();
   return c.equipment.filter(item => {
     if (!equipmentEffectActive(item) || !item.effects?.length) return false;
@@ -25,7 +25,7 @@ export function activeEffectItems(c: Character): Equipment[] {
   });
 }
 
-export function effectiveAbility(c: Character, key: EquipmentAbilityKey) {
+export function effectiveAbility(c: Pick<Character, 'equipment' | 'abilityScores'>, key: EquipmentAbilityKey) {
   const base = c.abilityScores[key];
   const effects = activeEffectItems(c).flatMap(item => item.effects)
     .filter(effect => (effect.kind === 'abilityFloor' || effect.kind === 'abilityBonus') && effect.ability === key);

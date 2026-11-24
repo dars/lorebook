@@ -1,4 +1,5 @@
 'use client';
+import { syncSubclassResources } from '@/lib/rules/subclass-resources';
 import { canEquip, equipmentStats, reconcileEquipmentHp, syncEquipmentAbilityResources } from '@/lib/rules/equipment-effects';
 import {recoverPact} from '../rules/warlock';
 import {endIncapacitatedDruidEffects} from '@/lib/rules/druid';
@@ -72,7 +73,7 @@ export const useCharacterStore = create<State & Actions>((set) => ({
   update: (fn) =>
     set((s) => {
       if (!s.character) return s;
-      let character = endIncapacitatedDruidEffects(syncEquipmentAbilityResources(reconcileEquipmentHp(s.character, fn(s.character))));
+      let character = endIncapacitatedDruidEffects(syncSubclassResources(syncEquipmentAbilityResources(reconcileEquipmentHp(s.character, fn(s.character)))));
       if(character.monkSuperiorDefense&&character.conditions.some(x=>['失能','昏迷','麻痺','石化','震懾','Incapacitated','Unconscious','Paralyzed','Petrified','Stunned'].includes(x)))character={...character,monkSuperiorDefense:false};
       return { character: character.raging && !rageActive(character) ? {...character, raging:false} : character, dirty:true };
     }),

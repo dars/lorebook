@@ -4,7 +4,7 @@ import { deriveClassResources } from './class-resources';
 export const isLifeCleric = (c:Character) => c.classNameEn==='Cleric' && !c.customSubclass && c.subclassEn==='Life Domain';
 export const blessedStrikeChoice = (c:Character) => c.progression?.selections['blessed-strikes']?.[0] ?? c.features.find(f=>f.progressionSource==='blessed-strikes')?.nameEn;
 export const sparkDice = (c:Character) => c.level>=18?4:c.level>=13?3:c.level>=7?2:1;
-export const channelResource = (c:Character) => c.resources.find(r=>r.nameEn==='Channel Divinity'||r.name==='引導神力');
+export const channelResource = (c:Character) => c.resources.find(r=>!r.subclassFeatureKey&&(r.nameEn==='Channel Divinity'||r.name==='引導神力'));
 const feat=(name:string,nameEn:string,level:number,description:string,sub=false):CharacterFeature=>({name,nameEn,source:`${sub?'子職：生命領域':'職業：牧師'} Lv${level}`,description,isCustom:false});
 export function backfillCleric(c:Character):Character {
  if(c.classNameEn!=='Cleric')return c;

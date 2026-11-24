@@ -212,7 +212,7 @@ export const ClassResource = z.object({
   /**
    * 上限怎麼隨等級走。**省略＝固定值**。
    *
-   * 只有 'proficiency'（等於熟練加值）需要標記：職業資源的上限由
+   * 自訂資源可隨熟練加值或施法屬性調整值變動。職業資源的上限由
    * `class-resources.ts` 的規則表依等級算，不需要這個欄位；自訂種族的能力
    * 沒有規則表可查，所以把**意圖**存進角色卡，由升級時重算（custom-species
    * D9）。寫死數字的話，玩家 5 級時熟練加值變 3、App 卻還顯示 2 次，而且
@@ -221,7 +221,9 @@ export const ClassResource = z.object({
    * 刻意不給 default：職業資源的形狀是 golden 快照的既有契約，替 160 筆
    * 都補上一個永遠是 'fixed' 的欄位只是噪音。
    */
-  scaling: z.enum(['fixed', 'proficiency']).optional(),
+  scaling: z.enum(['fixed', 'proficiency', 'spellcasting']).optional(),
+  usageAbility: z.enum(['INT', 'WIS', 'CHA']).optional(),
+  minimumUses: z.union([z.literal(0), z.literal(1)]).optional(),
   /** display === 'dice' 時的骰面（如吟遊激勵 d8 → 8）。 */
   dieFaces: z.number().int().default(0),
   /** display === 'number' 時的單位。 */

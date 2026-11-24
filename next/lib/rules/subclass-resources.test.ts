@@ -160,7 +160,7 @@ describe('12 職業帶自訂子職逐級 1→20：有限次數資源', () => {
         if (!f.limitedUse || f.level > level) return [];
         const key = `${definition.id}/${index}`;
         const max = f.limitedUse.uses === 'proficiency'
-          ? 2 + Math.floor((level - 1) / 4) : f.limitedUse.uses;
+          ? 2 + Math.floor((level - 1) / 4) : f.limitedUse.uses === 'spellcasting' ? 1 : f.limitedUse.uses;
         const old = before.get(key);
         return [{
           key, name: f.name, max,
