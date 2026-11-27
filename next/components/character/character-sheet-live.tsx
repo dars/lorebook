@@ -1,4 +1,5 @@
 'use client';
+import { UpdateSubclassFromLibrary } from './update-subclass-dialog';
 import { displayedCharacter } from '@/lib/state/displayed-character';
 import { SpellPicker } from '@/components/spells/spell-picker';
 
@@ -68,6 +69,7 @@ export function CharacterSheetLive({
     <>
       <CharacterSheet
         growthTools={persist ? <>
+          <UpdateSubclassFromLibrary c={c} />
           {/* 補選子職的入口。掛在角色卡而不是升級對話框裡（Flutter 的位置）：
               20 級角色的 LEVEL 徽章不可點，藏在那裡等於還是進不去。
               試玩模式不顯示——訪客的角色寫不回雲端。 */}

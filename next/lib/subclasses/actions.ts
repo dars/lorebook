@@ -13,9 +13,12 @@ export async function fetchCustomSubclasses(
   classEn?: string,
 ): Promise<{ subclasses: CustomSubclass[]; error: string | null }> {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { subclasses: [], error: '需要登入' };
   let q = supabase
     .from('user_subclasses')
     .select('data')
+    .eq('user_id', user.id)
     .is('deleted_at', null)
     .order('created_at');
 
