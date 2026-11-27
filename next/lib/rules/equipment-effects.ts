@@ -70,7 +70,7 @@ export function equipmentStats(c: Character) {
     skills,
     initiative: c.initiative + delta('dex'),
     passivePerception: c.passivePerception + delta('wis') + featSkillBonus(c, '感知', 'Perception'),
-    spellAttack: c.spellAttack + castingDelta,
+    spellAttack: c.spellAttack + castingDelta + equipmentAttackBonus(c, 'spell'),
     spellDc: c.spellDc > 0 ? c.spellDc + castingDelta : c.spellDc,
     maxHp: Math.max(1, c.maxHp + delta('con') * c.level),
   };
@@ -78,6 +78,19 @@ export function equipmentStats(c: Character) {
 
 export function equipmentAcBonus(c: Character) {
   return activeEffectItems(c).flatMap(item => item.effects).reduce((sum, effect) => sum + (effect.kind === 'acBonus' ? effect.value : 0), 0);
+}
+
+export const EQUIPMENT_ATTACK_SCOPES = {
+  weapon: '所有武器攻擊', melee: '近戰武器攻擊', ranged: '遠程武器攻擊',
+  unarmed: '徒手攻擊', spell: '法術攻擊', all: '所有攻擊（含法術與徒手）',
+} as const;
+
+/** 穿戴加值與此武器的附魔分開，絕不影響傷害或法術豁免 DC。 */
+export function equipmentAttackBonus(c: Pick<Character, 'equipment'>, scope: 'melee' | 'ranged' | 'unarmed' | 'spell') {
+  return activeEffectItems(c).flatMap(item => item.effects).reduce((sum, effect) => sum + (
+    effect.kind === 'attackBonus' && (effect.scope === 'all' || effect.scope === scope ||
+      (effect.scope === 'weapon' && (scope === 'melee' || scope === 'ranged'))) ? effect.value : 0
+  ), 0);
 }
 
 export function equipmentWeaponBonus(item: Equipment) {
@@ -101,6 +114,7 @@ export function equipmentEffectLabel(effect: EquipmentEffect): string {
   switch (effect.kind) {
     case 'abilityFloor': return `${ability}至少 ${effect.value}`;
     case 'abilityBonus': return `${ability} +${effect.value}${effect.max ? `（上限 ${effect.max}）` : ''}`;
+    case 'attackBonus': return `${EQUIPMENT_ATTACK_SCOPES[effect.scope]}命中 +${effect.value}`;
     case 'acBonus': return `AC +${effect.value}`;
     case 'weaponBonus': return `此武器命中 +${effect.attack}／傷害 +${effect.damage}`;
   }

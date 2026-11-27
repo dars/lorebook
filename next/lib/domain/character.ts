@@ -97,9 +97,11 @@ export const Weapon = z.object({
 });
 
 export const EquipmentAbility = z.enum(['str', 'dex', 'con', 'int_', 'wis', 'cha']);
+export const EquipmentAttackScope = z.enum(['all', 'weapon', 'melee', 'ranged', 'unarmed', 'spell']);
 export const EquipmentEffect = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('abilityFloor'), ability: EquipmentAbility, value: z.number().int().min(1).max(30) }),
   z.object({ kind: z.literal('abilityBonus'), ability: EquipmentAbility, value: z.number().int().min(1).max(10), max: z.number().int().min(1).max(30).optional() }),
+  z.object({ kind: z.literal('attackBonus'), value: z.number().int().min(1).max(10), scope: EquipmentAttackScope.default('weapon') }),
   z.object({ kind: z.literal('acBonus'), value: z.number().int().min(1).max(10) }),
   z.object({ kind: z.literal('weaponBonus'), attack: z.number().int().min(0).max(10), damage: z.number().int().min(0).max(10) }),
 ]);

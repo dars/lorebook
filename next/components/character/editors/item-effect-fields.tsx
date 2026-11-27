@@ -2,7 +2,7 @@
 
 import type { ComponentProps } from 'react';
 import type { EquipmentEffect } from '@/lib/domain/character';
-import { EQUIPMENT_ABILITIES, equipmentEffectLabel } from '@/lib/rules/equipment-effects';
+import { EQUIPMENT_ABILITIES, EQUIPMENT_ATTACK_SCOPES, equipmentEffectLabel } from '@/lib/rules/equipment-effects';
 
 const inputClass = 'block h-11 min-h-11 w-full min-w-0 rounded-chip border border-border bg-surface-2 px-3 text-body leading-normal text-text-primary';
 /** Safari 的原生選單會壓縮高度，明確指定外觀並以同一個箭頭對齊輸入框。 */
@@ -19,6 +19,7 @@ const defaults = (kind: EquipmentEffect['kind']): EquipmentEffect => {
   switch (kind) {
     case 'abilityFloor': return { kind, ability: 'str', value: 19 };
     case 'abilityBonus': return { kind, ability: 'str', value: 2, max: 20 };
+    case 'attackBonus': return { kind, value: 1, scope: 'weapon' };
     case 'acBonus': return { kind, value: 1 };
     case 'weaponBonus': return { kind, attack: 1, damage: 1 };
   }
@@ -41,6 +42,7 @@ export function ItemEffectFields({ effects, weapon, onChange }: {
             <option value="abilityFloor">能力值下限（至少為）</option>
             <option value="abilityBonus">能力值加值</option>
             <option value="acBonus">AC 加值</option>
+            <option value="attackBonus">命中加值（不增加傷害）</option>
             {weapon && <option value="weaponBonus">此武器命中／傷害加值</option>}
           </EffectSelect>
           <button type="button" aria-label={`移除效果 ${i + 1}`} className="min-h-11 shrink-0 px-2 text-small text-danger" onClick={() => onChange(effects.filter((_, index) => index !== i))}>移除</button>
@@ -49,6 +51,11 @@ export function ItemEffectFields({ effects, weapon, onChange }: {
           {'ability' in effect && <label className="text-small text-text-secondary">能力
             <EffectSelect aria-label={`效果 ${i + 1} 能力`} value={effect.ability} className="mt-1" onChange={e => update(i, { ...effect, ability: e.target.value as typeof effect.ability })}>
               {EQUIPMENT_ABILITIES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </EffectSelect>
+          </label>}
+          {effect.kind === 'attackBonus' && <label className="col-span-2 text-small text-text-secondary">適用攻擊
+            <EffectSelect aria-label={`效果 ${i + 1} 適用攻擊`} value={effect.scope} className="mt-1" onChange={e => update(i, { ...effect, scope: e.target.value as typeof effect.scope })}>
+              {Object.entries(EQUIPMENT_ATTACK_SCOPES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </EffectSelect>
           </label>}
           {'value' in effect && <label className="text-small text-text-secondary">{effect.kind === 'abilityFloor' ? '最低數值' : '增加數值'}

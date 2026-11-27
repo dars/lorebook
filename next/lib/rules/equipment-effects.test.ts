@@ -147,3 +147,49 @@ describe('可裝備相容判定', () => {
     expect(attackEntries(c)).toHaveLength(1);
   });
 });
+
+describe('非武器裝備的獨立命中加值', () => {
+  const bracers = (scope = 'weapon', extra = {}) => Equipment.parse({ name: '精準護腕', itemType: 'gear', equipped: true, effects: [{ kind: 'attackBonus', value: 2, scope }], ...extra });
+  const armed = () => {
+    const c = base(); c.spellAttack = 5; c.spellDc = 13;
+    c.equipment = [Equipment.parse({ name: '劍', nameEn: 'Longsword', itemType: 'weapon', equipped: true, damage: '1d8' }), Equipment.parse({ name: '弓', nameEn: 'Shortbow', itemType: 'weapon', equipped: true, damage: '1d6' })];
+    return c;
+  };
+  it.each([
+    ['weapon', [6,6,4], 5], ['melee', [6,4,4], 5], ['ranged', [4,6,4], 5],
+    ['unarmed', [4,4,6], 5], ['spell', [4,4,4], 7], ['all', [6,6,6], 7],
+  ])('%s 僅加指定命中，不增加傷害、豁免DC或基值', (scope, hits, spell) => {
+    const c=armed(), damage=attackEntries(c).map(a=>a.damage);
+    c.equipment.push(bracers(scope as string));
+    expect(attackEntries(c).map(a=>a.hitBonus)).toEqual(hits);
+    expect(attackEntries(c).map(a=>a.damage)).toEqual(damage);
+    expect(equipmentStats(c)).toMatchObject({spellAttack:spell,spellDc:13});
+    expect(c.spellAttack).toBe(5);
+  });
+  it('卸下、未同調或數量為零即不生效，重新裝備與重載不累加', () => {
+    for(const extra of [{equipped:false},{requiresAttunement:true,attuned:false},{quantity:0}]) {
+      const c=armed();c.equipment.push(bracers('all',extra));
+      expect(attackEntries(c).map(a=>a.hitBonus)).toEqual([4,4,4]);expect(equipmentStats(c).spellAttack).toBe(5);
+    }
+    const c=armed();c.equipment.push(bracers());
+    expect(attackEntries(parseCharacter(parseCharacter(c))).map(a=>a.hitBonus)).toEqual([6,6,4]);
+    c.equipment[2].equipped=false;expect(attackEntries(c)[0].hitBonus).toBe(4);
+    c.equipment[2].equipped=true;expect(attackEntries(c)[0].hitBonus).toBe(6);
+  });
+  it('同名副本不疊加，可與武器本身的附魔共存', () => {
+    const c=armed();c.equipment[0].effects=[{kind:'weaponBonus',attack:1,damage:1}];
+    c.equipment.push(bracers(),bracers('weapon',{quantity:5}));
+    expect(attackEntries(c)[0]).toMatchObject({hitBonus:7,damage:'1d8+3'});
+    expect(attackEntries(c)[1]).toMatchObject({hitBonus:6,damage:'1d6+2'});
+  });
+  it('契約武器也取得護腕命中加值，傷害不變', () => {
+    const c=armed();c.classNameEn='Warlock';
+    c.features.push({name:'刃之契約',nameEn:'Pact of the Blade',description:'',source:'',isCustom:false});
+    c.progression={selections:{'invocations':['Pact of the Blade']},restSpent:{},grantedSkills:[],grantedTools:[],grantedLanguages:[]};
+    c.pactWeapon={name:'契約劍',nameEn:'Longsword',damage:'1d8',damageType:'slashing'} as Character['pactWeapon'];
+    const before=attackEntries(c).find(a=>a.name.startsWith('契約武器'));
+    expect(before).toBeDefined(); c.equipment.push(bracers());
+    const after=attackEntries(c).find(a=>a.name.startsWith('契約武器'));
+    expect(after?.hitBonus).toBe(before!.hitBonus!+2);expect(after?.damage).toBe(before!.damage);
+  });
+});
