@@ -5,11 +5,13 @@ import type { Character } from '@/lib/domain/character';
 import { useCharacterStore } from '@/lib/state/character-store';
 import { spendSubclassFeature, subclassFeatureResource } from '@/lib/rules/subclass-resources';
 
+export const subclassPowerFeatures = (c: Character) => c.customSubclass?.features.map((f, index) => ({ f, index }))
+  .filter(({ f }) => f.level <= c.level && f.name.trim() && (f.sharedResource || f.classResourceId || f.limitedUse)) ?? [];
+
 export function SubclassPowers({ c }: { c: Character }) {
   const [message, setMessage] = useState('');
   const subclass = c.customSubclass;
-  const features = subclass?.features.map((f, index) => ({ f, index }))
-    .filter(({ f }) => f.level <= c.level && f.name.trim() && (f.sharedResource || f.classResourceId || f.limitedUse)) ?? [];
+  const features = subclassPowerFeatures(c);
   if (!features.length) return null;
   const use = (index: number) => {
     try {
@@ -20,8 +22,8 @@ export function SubclassPowers({ c }: { c: Character }) {
       setMessage(`已使用${subclass!.features[index].name}，消耗 1 次。`);
     } catch (e) { setMessage((e as Error).message); }
   };
-  return <div className="space-y-2 pl-3.5">
-    <p className="text-small font-semibold text-gold-dim">自訂子職能力</p>
+  return <div className="space-y-2">
+    <p className="break-words text-small font-semibold text-gold-dim">{subclass?.name}</p>
     <p className="text-small text-text-secondary">動作時機依能力說明；這裡記錄使用次數，效果請依說明套用。</p>
     {features.map(({ f, index }) => {
       const resource = subclassFeatureResource(c, index);
