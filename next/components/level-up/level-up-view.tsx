@@ -219,7 +219,7 @@ function LevelUpForm({
     showSubclass || activeCustom ? null : findSrdSubclass(subclasses, initial);
 
   const newFeatures = [
-    ...(!subclassOnly&&plan.targetLevel===19?[{name:'史詩恩賜',nameEn:'Epic Boon',source:`職業：${initial.className} Lv19`,description:'選擇史詩恩賜或其他符合條件的專長。',isCustom:false}]:[]),
+    ...(!initial.customClass&&!subclassOnly&&plan.targetLevel===19?[{name:'史詩恩賜',nameEn:'Epic Boon',source:`職業：${initial.className} Lv19`,description:'選擇史詩恩賜或其他符合條件的專長。',isCustom:false}]:[]),
     ...(!subclassOnly && plan.hasAsi && featMode === 'asi' && !classFeatures.some(f=>!f.is_subclass&&f.level===plan.targetLevel&&f.eng_name==='Ability Score Improvement') ? [{name:'能力值提升',nameEn:'Ability Score Improvement',source:`職業：${initial.className} Lv${plan.targetLevel}`,description:'本級已套用能力值提升。',isCustom:false}] : []),
     // 補選不是升級：這一趟不該拿到任何職業特性，只補子職那一份。
     ...(subclassOnly
@@ -296,7 +296,7 @@ function LevelUpForm({
   const choiceReady = choiceIssues.length === 0;
   const preview = choiceReady ? applyChoices(choiceCharacter, effectiveSelections, flowCatalog, 'level', !deferChoices && !subclassOnly) : rawPreview;
 
-  const displayedFeatures = initial.classNameEn==='Druid' ? [...newFeatures.filter(f=>!['Primal Strike','Potent Spellcasting','Subclass Feature'].includes(f.nameEn)),...preview.features.filter(f=>f.source.endsWith(`Lv${plan.targetLevel}`)&&!newFeatures.some(n=>n.nameEn===f.nameEn))] : ['Ranger','Sorcerer'].includes(initial.classNameEn)?newFeatures.map(f=>preview.features.find(p=>!p.isCustom&&p.nameEn.replaceAll("'",'’')===f.nameEn.replaceAll("'",'’'))??f):newFeatures;
+  const displayedFeatures = initial.customClass ? [...newFeatures,...preview.features.filter(f=>f.source.startsWith('自創職業：')&&f.source.endsWith(`Lv${plan.targetLevel}`))] : initial.classNameEn==='Druid' ? [...newFeatures.filter(f=>!['Primal Strike','Potent Spellcasting','Subclass Feature'].includes(f.nameEn)),...preview.features.filter(f=>f.source.endsWith(`Lv${plan.targetLevel}`)&&!newFeatures.some(n=>n.nameEn===f.nameEn))] : ['Ranger','Sorcerer'].includes(initial.classNameEn)?newFeatures.map(f=>preview.features.find(p=>!p.isCustom&&p.nameEn.replaceAll("'",'’')===f.nameEn.replaceAll("'",'’'))??f):newFeatures;
 
   /**
    * 草稿的鍵帶角色 id 與目標等級：切到別的角色、或這一級已經升完，

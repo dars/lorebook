@@ -1,3 +1,4 @@
+import { CustomClass } from '@/lib/classes/types';
 import { CustomFeat } from '@/lib/feats/types';
 import { BackgroundKits } from '@/lib/backgrounds/equipment';
 import { z } from 'zod';
@@ -55,6 +56,7 @@ export const SpeciesOption = z.object({
 });
 
 export const ClassOption = z.object({
+  customClass: CustomClass.optional(),
   cn: z.string(),
   en: z.string(),
   hitDie: z.number().int(),

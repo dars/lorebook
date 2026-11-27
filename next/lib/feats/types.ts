@@ -1,3 +1,4 @@
+import { FeatEffect } from './effects';
 import { z } from 'zod';
 
 /** 身分與分類獨立於名稱；自創的「警覺」不套用系統警覺的效果。 */
@@ -7,6 +8,7 @@ export const CustomFeat = z.object({
   nameEn: z.string().max(120).default(''),
   category: z.enum(['origin', 'style']),
   description: z.string().max(20000).default(''),
+  effects: z.array(FeatEffect).max(30).default([]),
   repeatable: z.boolean().default(false),
 });
 export type CustomFeat = z.infer<typeof CustomFeat>;

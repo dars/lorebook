@@ -4,9 +4,10 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1111111-1111-4111-8111-111111111111', true);
 insert into public.user_feats (id, name, data) values ('verification-feat', '測試專長', '{"id":"verification-feat","name":"測試專長","category":"origin"}');
 insert into public.homebrew_shares (token, owner_id, kind, homebrew_id) values ('verification-only-custom-feat-token', auth.uid(), 'feat', 'verification-feat');
-insert into public.user_backgrounds (id, user_id, name, data) values ('verification-background', auth.uid(), '測試背景', '{"id":"verification-background","name":"測試背景","abilities":["STR","DEX","CON"],"skills":["運動","求生"],"originFeat":"內嵌專長","originFeatCustom":true}');
+insert into public.user_backgrounds (id, user_id, name, data) values ('verification-background', auth.uid(), '測試背景', '{"id":"verification-background","name":"測試背景","abilities":["STR","DEX","CON"],"skills":["運動","求生"],"originFeat":"內嵌專長","originFeatCustom":true,"customOriginFeat":{"id":"nested-uncollected","name":"內嵌專長","category":"origin","effects":[{"kind":"ac","condition":"always","value":1}]}}');
 do $$ begin
   if not exists(select 1 from public.user_feats where user_id = auth.uid() and id = 'background-verification-background') then raise exception '背景專長沒有進收藏'; end if;
+  if not exists(select 1 from public.user_feats where user_id = auth.uid() and id = 'background-verification-background' and data->'effects'->0->>'kind' = 'ac') then raise exception '背景專長遺失自動效果'; end if;
   if not exists(select 1 from public.user_backgrounds where user_id = auth.uid() and id = 'verification-background' and data->'customOriginFeat'->>'id' = 'background-verification-background') then raise exception '背景缺少快照'; end if;
 end $$;
 select set_config('request.jwt.claim.sub', 'b2222222-2222-4222-8222-222222222222', true);

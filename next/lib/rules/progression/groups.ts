@@ -1,3 +1,4 @@
+import { classLevel, customSlots } from '@/lib/classes/rules';
 import { backgroundEquipmentOptions } from './background-equipment';
 import type { CustomFeat } from '@/lib/feats/types';
 import { featChoiceId } from '@/lib/feats/types';
@@ -64,38 +65,47 @@ export function choiceGroups(c: Character, catalog: ChoiceCatalog, selected: Sel
         groups.push({...g,options:g.options.map(o=>({...o}))}); };
     const simple = (id: string, title: string, level: number, count: number, options: Option[], extra: Partial<ChoiceGroup> = {}) => add({ id, title, level, count, options, kind: 'feature', ...extra });
     const all = (family: string) => groups.filter(g => g.family === family).flatMap(g => values(g.id));
-    const spellOptions = (classes: string[], min: number, max: number, predicate: (s: CatalogSpell) => boolean = () => true) => catalog.spells.filter(s => s.level >= min && s.level <= max && (!!s.homebrew || !classes.length || s.classes.some(k => classes.includes(k))) && predicate(s));
+    const spellOptions = (classes: string[], min: number, max: number, predicate: (s: CatalogSpell) => boolean = () => true) => catalog.spells.filter(s => s.level >= min && s.level <= max && (c.customClass && classes.length===1 && classes[0]===cls ? c.customClass.spellList.some(x=>x.id===s.id) : (!!s.homebrew || !classes.length || s.classes.some(k => classes.includes(k)))) && predicate(s));
     const spell = (id: string, title: string, level: number, count: number, classes: string[], min: number, max: number, extra: Partial<ChoiceGroup> = {}, predicate: (s: CatalogSpell) => boolean = () => true) => simple(id, title, level, count, asOptions(spellOptions(classes, min, max, predicate)), { kind: 'spell', ability: c.spellcastingAbility, ...extra });
-    simple('equipment', '職業起始裝備', 1, 1, [...startingOptions(cls, catalog.items), { id: 'already', name: '已經領取', detail: '只登記，不再加入裝備與金幣；供既有角色補選使用。' }]);
+    if(!c.customClass || c.customClass.startingEquipment.length) simple('equipment', '職業起始裝備', 1, 1, [...(c.customClass ? backgroundEquipmentOptions({...c,backgroundEquipment:c.customClass.startingEquipment}) : startingOptions(cls, catalog.items)), { id: 'already', name: '已經領取', detail: '只登記，不再加入裝備與金幣；供既有角色補選使用。' }]);
     if (STARTING[cls]?.[Number(values('equipment')[0])]?.items.length) {
         if (cls === 'Bard')
             simple('equipment-instrument', '起始裝備 · 樂器', 1, 1, INSTRUMENTS);
         if (['Cleric', 'Paladin'].includes(cls))
             simple('holy-symbol', '起始裝備 · 聖徽', 1, 1, opts(['Amulet|護符', 'Emblem|徽記', 'Reliquary|聖物匣']));
     }
+    const classKit=c.customClass?.startingEquipment[Number(values('equipment')[0])];
+    if(classKit?.items.some(i=>i.nameEn==='Holy Symbol')) simple('holy-symbol','職業裝備 · 聖徽',1,1,opts(['Amulet|護符','Emblem|徽記','Reliquary|聖物匣']));
+    if(classKit?.items.some(i=>i.nameEn==='Gaming Set')) simple('equipment-gaming-set','職業裝備 · 遊戲組',1,1,opts(['Dice Set|骰子套組','Playing Cards|紙牌']));
     if (c.backgroundEquipment?.length) {
       simple('background-equipment', '背景起始物資', 1, 1, [...backgroundEquipmentOptions(c), { id: 'already', name: '已經領取', detail: '只登記，不再加入裝備與金幣。' }]);
       const kit = c.backgroundEquipment[Number(values('background-equipment')[0])];
       if (kit?.items.some(i => i.nameEn === 'Holy Symbol')) simple('background-holy-symbol', '背景裝備 · 聖徽', 1, 1, opts(['Amulet|護符', 'Emblem|徽記', 'Reliquary|聖物匣']));
       if (kit?.items.some(i => i.nameEn === 'Gaming Set')) simple('background-gaming-set', '背景裝備 · 遊戲組', 1, 1, opts(['Dice Set|骰子套組', 'Playing Cards|紙牌']));
     }
-    const maxRing = maxSpellRingFor(CLASS_PROGRESSION[cls], lv);
-    const baseCantrips = CANTRIPS_KNOWN[cls]?.[lv - 1] ?? 0;
+    const maxRing = c.customClass ? Math.max(0,...Object.keys(customSlots(c.customClass,lv)).map(Number)) : maxSpellRingFor(CLASS_PROGRESSION[cls], lv);
+    const baseCantrips = classLevel(c)?.cantrips ?? CANTRIPS_KNOWN[cls]?.[lv - 1] ?? 0;
     spell('cantrips', '職業戲法', 1, baseCantrips, [cls], 0, 0, { family: 'base-cantrips', replace: { when: cls === 'Wizard' ? 'long' : 'level', count: 1 } });
     if (cls === 'Wizard') {
         for (let l = 1; l <= lv; l++)
             spell(`book-${l}`, `法術書 · ${l} 級取得`, l, l === 1 ? 6 : 2, ['Wizard'], 1, maxSpellRingFor(CLASS_PROGRESSION.Wizard, l), { kind: 'book', family: 'book' });
     }
     const bookIds = () => new Set([...all('book'), ...(c.spellbook ?? []).flatMap(s => catalog.spells.filter(v => matchesChoiceSpell(s, v)).map(v => v.id))]);
-    const prepared = PREPARED_SPELLS[cls]?.[lv - 1] ?? 0;
+    const prepared = classLevel(c)?.spells ?? PREPARED_SPELLS[cls]?.[lv - 1] ?? 0;
     const preparedClasses = cls === 'Bard' && lv >= 10 ? ['Bard', 'Cleric', 'Druid', 'Wizard'] : [cls];
     // 法師的已備候選在子職法術書建立後重新篩選。
-    spell('prepared', '職業已備法術', 1, prepared, preparedClasses, 1, maxRing, { family: 'prepared', replace: { when: ['Bard', 'Sorcerer', 'Warlock'].includes(cls) ? 'level' : 'long', count: ['Cleric', 'Druid', 'Wizard'].includes(cls) ? 99 : 1 } });
+    spell('prepared', '職業已備法術', 1, prepared, preparedClasses, 1, maxRing, { family: 'prepared', replace: { when: c.customClass ? (c.customClass.spellMode==='known'?'level':'long') : ['Bard', 'Sorcerer', 'Warlock'].includes(cls) ? 'level' : 'long', count: c.customClass?.spellMode==='prepared' || ['Cleric', 'Druid', 'Wizard'].includes(cls) ? 99 : 1 } });
+    if(c.customClass && (!c.customSubclass || selected['class-subclass'])) simple('class-subclass','自創職業 · 子職業',Math.min(...c.customClass.subclassLevels),1,c.customClass.subclasses.map(s=>({id:s.id,name:s.name,detail:s.features.filter(f=>f.level<=lv).map(f=>f.name).join('、')})));
+    for(const pool of c.customClass?.choices??[]) {
+      const known=values(`class-known-${pool.id}`);
+      simple(`class-known-${pool.id}`,`${pool.name} · 已學會`,pool.level,pool.counts[lv-1],pool.options.filter(o=>o.level<=lv).map(o=>({id:o.id,name:o.name,detail:o.description})),{replace:{when:pool.replace,count:99}});
+      simple(`class-active-${pool.id}`,`${pool.name} · 啟用`,pool.level,Math.min(pool.activeCounts[lv-1],known.length),pool.options.filter(o=>known.includes(o.id)&&o.level<=lv).map(o=>({id:o.id,name:o.name,detail:o.description})),{replace:{when:'long',count:99}});
+    }
     const skill = (id: string, title: string, level: number, count: number, from = skillOptions, expertise = false) => simple(id, title, level, count, from, { kind: expertise ? 'expertise' : 'skill', family: expertise ? 'expertise' : 'skill' });
     const language = (id: string, title: string, level: number, count: number, options = LANGUAGES) => simple(id, title, level, count, options, { kind: 'language', family: 'language' });
     language('creation-languages', '額外語言', 1, 2, LANGUAGES.slice(1, 10));
-    const style = (id: string, level: number, extra: Option[] = []) => simple(id, '戰鬥風格', level, 1, [...STYLES, ...extra, ...customFeatOptions(c, catalog.customFeats ?? [], 'style')], { detail: '可選系統或收藏的戰鬥風格；自創內容依說明自行套用效果。', family: 'style', replace: cls === 'Fighter' ? { when: 'level', count: 1, budget: 'style' } : undefined });
-    for (const level of asiLevelsFor(cls)) {
+    const style = (id: string, level: number, extra: Option[] = []) => simple(id, '戰鬥風格', level, 1, [...STYLES, ...extra, ...customFeatOptions(c, catalog.customFeats ?? [], 'style')], { detail: '可選系統或收藏的戰鬥風格；自創內容會套用已設定的數值效果。', family: 'style', replace: cls === 'Fighter' ? { when: 'level', count: 1, budget: 'style' } : undefined });
+    for (const level of (c.customClass ? c.customClass.levels.flatMap((l,i)=>l.asi?[i+1]:[]) : asiLevelsFor(cls))) {
         if (level > lv || level === catalog.handledFeatLevel)
             continue;
         const id = `feat-${level}`;

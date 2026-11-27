@@ -1,3 +1,4 @@
+import { fetchCustomClasses } from '@/lib/classes/actions';
 import { fetchCustomFeats } from '@/lib/feats/actions';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
@@ -50,11 +51,13 @@ export default async function CharacterCreatePage() {
   const { species, error: speciesError } = await fetchCustomSpecies();
 
   const { feats: customFeats, error: customFeatsError } = await fetchCustomFeats();
+  const customClasses = await fetchCustomClasses();
   return (
     <CreateWizard
+      customClasses={customClasses.classes}
       customFeats={customFeats}
       spells={spells}
-      spellsError={spellsError || customFeatsError}
+      spellsError={spellsError || customFeatsError || customClasses.error}
       items={items}
       customBackgrounds={custom}
       customSpecies={species.map(toSpeciesOption)}

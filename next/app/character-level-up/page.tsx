@@ -1,3 +1,4 @@
+import { classSubclasses } from '@/lib/classes/rules';
 import { fetchCustomFeats } from '@/lib/feats/actions';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
@@ -62,9 +63,9 @@ export default async function LevelUpPage({
       choiceCatalog={{customFeats:customFeats.feats,spells:spells.rows,spellError:spells.error || customFeats.error,items:items.rows,feats:feats.rows}}
       mode={subclassOnly ? 'subclass' : 'level-up'}
       subclasses={subclasses}
-      customSubclasses={custom}
+      customSubclasses={[...custom,...classSubclasses(character)]}
       classFeatures={features}
-      catalogOffline={error !== null || features.length === 0}
+      catalogOffline={!character.customClass && (error !== null || features.length === 0)}
       feats={feats.rows}
       featsOffline={needsFeats && (feats.error !== null || feats.rows.length === 0)}
     />

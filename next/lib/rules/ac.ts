@@ -1,3 +1,4 @@
+import { featAcBonus } from '@/lib/feats/effects';
 import { canEquip, effectiveAbility, equipmentAcBonus } from './equipment-effects';
 import {draconic} from './sorcerer';
 import type { Character, Equipment } from '@/lib/domain/character';
@@ -80,8 +81,8 @@ export function equippedBodyArmor(c: Character): Equipment | undefined {
 }
 
 export function computeAc(c: Character): AcResult {
-  const bonus = equipmentAcBonus(c);
-  const bonusLabel = bonus ? `・裝備 +${bonus}` : '';
+  const bonus = equipmentAcBonus(c) + featAcBonus(c);
+  const bonusLabel = bonus ? `・${featAcBonus(c) ? '裝備／專長' : '裝備'} ${bonus >= 0 ? '+' : ''}${bonus}` : '';
   const dex = effectiveAbility(c, 'dex').modifier;
   const shield = wieldingShield(c);
   const shieldBonus = shield ? 2 : 0;

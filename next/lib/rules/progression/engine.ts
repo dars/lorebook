@@ -1,3 +1,4 @@
+import { syncSubclassResources } from '@/lib/rules/subclass-resources';
 import { applyBackgroundEquipment, backgroundEquipmentIssue } from './background-equipment';
 import { choiceFeats } from '@/lib/feats/choices';
 import { featChoiceId } from '@/lib/feats/types';
@@ -232,7 +233,7 @@ export function applyChoices(c: Character, selections: Selections, catalog: Choi
                     resources.push({ name: `${s.name} · 免費施放`, nameEn: '', max: 1, current: old?.current ?? 1, recovery: g.recovery, display: 'pips', dieFaces: 0, unit: '', progressionSource: key });
                 }
             }
-            else if ((g.kind === 'feature' || g.kind === 'form') && !['equipment', 'equipment-instrument', 'holy-symbol', 'background-equipment', 'background-holy-symbol', 'background-gaming-set'].includes(g.id) && !g.id.endsWith('/ability') && !g.id.endsWith('/list') && id !== 'already') {
+            else if ((g.kind === 'feature' || g.kind === 'form') && !['class-subclass', 'equipment', 'equipment-instrument', 'equipment-gaming-set', 'holy-symbol', 'background-equipment', 'background-holy-symbol', 'background-gaming-set'].includes(g.id) && !g.id.endsWith('/ability') && !g.id.endsWith('/list') && id !== 'already') {
                 const customFeat = choiceFeats(c, catalog.customFeats).find(f => featChoiceId(f.id) === id);
                 if (customFeat) {
                   features.push({ name: customFeat.name, nameEn: customFeat.nameEn, description: customFeat.description, isCustom: true, homebrewFeat: { ...customFeat }, progressionSource: g.id, source: g.family === 'origin' ? `專長：${g.title}` : `戰鬥風格：${g.title}` });
@@ -241,7 +242,7 @@ export function applyChoices(c: Character, selections: Selections, catalog: Choi
                 const label = g.id === 'mastery' ? `武器精通 · ${o?.name ?? id}` : g.kind === 'form' ? `${JSON.parse(id).name} · CR ${JSON.parse(id).cr}${JSON.parse(id).fly ? ' · 飛行' : ''}` : o?.name ?? id;
                 const isSub = ['land', 'champion-style', 'hunters-prey', 'defensive-tactics', 'elemental-affinity', 'fiendish-resilience'].includes(g.id);
                 const source = g.family === 'origin' ? `專長：${g.id === 'human-origin' ? '人類' : g.title}` : /^feat-\d+$/.test(g.id) ? `專長：Lv${g.level}` : `${isSub ? '子職' : '職業'}：${isSub ? c.subclass : c.className} Lv${g.level}`;
-                features.push({ name: label, nameEn: g.kind === 'form' ? '' : catalog.feats?.find(f => f.id === id)?.eng_name ?? catalog.items.find(i => i.id === id)?.eng_name ?? id, source, description: catalog.feats?.find(f => f.id === id) ? ftFlattenEntries(catalog.feats.find(f => f.id === id)!.data.entries) : o?.detail ?? g.detail ?? '', isCustom: g.kind === 'form', progressionSource: g.id });
+                features.push({ name: label, nameEn: g.kind === 'form' ? '' : catalog.feats?.find(f => f.id === id)?.eng_name ?? catalog.items.find(i => i.id === id)?.eng_name ?? id, source, description: catalog.feats?.find(f => f.id === id) ? ftFlattenEntries(catalog.feats.find(f => f.id === id)!.data.entries) : o?.detail ?? g.detail ?? '', isCustom: g.kind === 'form' || g.id.startsWith('class-'), progressionSource: g.id });
             }
         }
     }
@@ -310,7 +311,7 @@ export function applyChoices(c: Character, selections: Selections, catalog: Choi
         }
     const hpDelta = (abilityScores.con.modifier - c.abilityScores.con.modifier) * c.level;
     const ability = (c.spellcastingAbility === 'INT' ? 'int_' : c.spellcastingAbility.toLowerCase()) as keyof Character['abilityScores'];
-    return reconcileEquipmentHp(c, backfillWarlock(backfillSorcerer(backfillRanger(backfillRogue(backfillMonk(backfillDruid(backfillCleric(backfillBard(backfillBarbarian(recalculateChoiceSkills({ ...result, abilityScores, maxHp: result.maxHp + hpDelta, currentHp: result.currentHp + hpDelta, spellAttack: abilityScores[ability] ? c.proficiencyBonus + abilityScores[ability].modifier : result.spellAttack, spellDc: abilityScores[ability] ? 8 + c.proficiencyBonus + abilityScores[ability].modifier : result.spellDc })))))))))));
+    return reconcileEquipmentHp(c, syncSubclassResources(backfillWarlock(backfillSorcerer(backfillRanger(backfillRogue(backfillMonk(backfillDruid(backfillCleric(backfillBard(backfillBarbarian(recalculateChoiceSkills({ ...result, abilityScores, maxHp: result.maxHp + hpDelta, currentHp: result.currentHp + hpDelta, spellAttack: abilityScores[ability] ? c.proficiencyBonus + abilityScores[ability].modifier : result.spellAttack, spellDc: abilityScores[ability] ? 8 + c.proficiencyBonus + abilityScores[ability].modifier : result.spellDc }))))))))))));
 }
 /** 集中重算，升級增加 PB／能力值後亦須使用，否則專精會悄悄退回普通熟練。 */
 export function recalculateChoiceSkills(c: Character): Character {

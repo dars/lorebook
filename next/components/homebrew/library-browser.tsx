@@ -1,4 +1,5 @@
 'use client';
+import { ClassManager } from '@/components/classes/class-manager';
 
 import { FeatManager } from '@/components/feats/feat-manager';
 import type { CustomFeat } from '@/lib/feats/types';
@@ -14,6 +15,7 @@ import type { CustomBackground } from '@/lib/backgrounds/types';
 import type { CustomSubclass } from '@/lib/subclasses/types';
 
 const categories = [
+  { id: 'class', name: '職業', en: 'CLASSES', hint: '自創成長路線' },
   { id: 'origin', name: '起源專長', en: 'ORIGIN FEATS', hint: '冒險的天賦' },
   { id: 'style', name: '戰鬥風格', en: 'FIGHTING STYLES', hint: '戰技與風格' },
   { id: 'spell', name: '法術', en: 'SPELLS', hint: '咒語與奧術' },
@@ -22,7 +24,9 @@ const categories = [
   { id: 'subclass', name: '子職業', en: 'SUBCLASSES', hint: '專屬成長路線' },
 ] as const;
 
-export function LibraryBrowser({ spells, species, backgrounds, subclasses, feats = [], items = [], extras }: {
+export function LibraryBrowser({ classes = [], choiceSpells = [], spells, species, backgrounds, subclasses, feats = [], items = [], extras }: {
+  classes?: import('@/lib/classes/types').CustomClass[];
+  choiceSpells?: import('@/lib/spells/choice-catalog').ChoiceSpell[];
   items?: import('@/lib/catalog/types').CatalogItem[];
   feats?: CustomFeat[];
   spells: CustomSpell[];
@@ -64,6 +68,7 @@ export function LibraryBrowser({ spells, species, backgrounds, subclasses, feats
           <input type="search" name="librarySearch" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} placeholder={`搜尋${selected.name}名稱…`} className="min-h-11 min-w-0 flex-1 bg-transparent text-body text-text-primary placeholder:text-text-secondary" />
         </label>
         {/* 保留各分類實例，切換不丟失管理器的本機清單狀態。 */}
+        <div id="library-class" hidden={selected.id !== 'class'}><ClassManager initial={classes} spells={choiceSpells} items={items} extras={extras} search={query}/></div>
         <div id="library-origin" hidden={selected.id !== 'origin'}><FeatManager initial={feats} category="origin" extras={extras} search={query} /></div>
         <div id="library-style" hidden={selected.id !== 'style'}><FeatManager initial={feats} category="style" extras={extras} search={query} /></div>
         <div id="library-spell" hidden={selected.id !== 'spell'}><SpellManager initial={spells} extras={extras} search={query} /></div>

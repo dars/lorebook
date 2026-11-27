@@ -1,3 +1,4 @@
+import { fetchChoiceSpells } from '@/lib/spells/choice-catalog-fetch';
 import { fetchItems } from '@/lib/catalog/fetch';
 import { AdventureIcon } from '@/components/ui/adventure-icon';
 import type { Metadata } from 'next';
@@ -29,10 +30,10 @@ export default async function LibraryPage() {
   if (auth.status === 'unauthenticated') redirect('/login');
   if (auth.status === 'unknown') return <OfflineNotice />;
 
-  const [{ items, error }, { shares }, equipment] = await Promise.all([
+  const [{ items, error }, { shares }, equipment, choiceSpells] = await Promise.all([
     fetchLibrary(),
     listHomebrewShares(),
-    fetchItems(),
+    fetchItems(), fetchChoiceSpells(),
   ]);
 
   // 「來源更新了沒」要逐份問分享 RPC（來源在別人的表裡，我們讀不到），
@@ -75,6 +76,8 @@ export default async function LibraryPage() {
         </div>
       ) : (
         <LibraryBrowser
+          classes={items.flatMap(i=>i.content.kind==='class'?[i.content.data]:[])}
+          choiceSpells={choiceSpells.rows}
           items={equipment.rows}
           feats={items.flatMap(i => i.content.kind === 'feat' ? [i.content.data] : [])}
           spells={items.flatMap(i => i.content.kind === 'spell' ? [i.content.data] : [])}

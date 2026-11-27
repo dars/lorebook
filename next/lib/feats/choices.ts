@@ -1,3 +1,4 @@
+import { featEffectLabel } from './effects';
 import type { Character } from '@/lib/domain/character';
 import { type CustomFeat, featChoiceId } from './types';
 
@@ -9,6 +10,6 @@ export function choiceFeats(c: Character, library: CustomFeat[] = []): CustomFea
 }
 export function customFeatOptions(c: Character, library: CustomFeat[], category: CustomFeat['category']) {
   return choiceFeats(c, library).filter(f => f.category === category).map(f => ({
-    id: featChoiceId(f.id), name: f.name, detail: `自創收藏 · ${f.description}`, description: f.description,
+    id: featChoiceId(f.id), name: f.name, detail: `自創收藏 · ${[f.description,...f.effects.map(featEffectLabel)].filter(Boolean).join(' · ')}`, description: f.description,
   }));
 }

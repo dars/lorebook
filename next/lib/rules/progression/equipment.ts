@@ -1,3 +1,4 @@
+import { applyBackgroundEquipment } from './background-equipment';
 import { Equipment, type Character } from '@/lib/domain/character';
 import type { CatalogItem } from '@/lib/catalog/types';
 import { toEquipment } from '@/lib/items/from-catalog';
@@ -35,6 +36,16 @@ export function startingOptions(cls: string, items: CatalogItem[]) {
 export function applyStartingEquipment(c: Character, s: Record<string, string[]>, items: CatalogItem[], equipOnReceipt = false): Character {
     if (c.progression?.selections.equipment?.length || !s.equipment?.length || s.equipment[0] === 'already')
         return c;
+    if(c.customClass) {
+      const adapter={...c,backgroundEquipment:c.customClass.startingEquipment,progression:c.progression?{...c.progression,selections:{...c.progression.selections,'background-equipment':c.progression.selections.equipment??[]}}:undefined};
+      const result=applyBackgroundEquipment(adapter,{'background-equipment':s.equipment,'background-holy-symbol':s['holy-symbol'],'background-gaming-set':s['equipment-gaming-set']},items);
+      const equipment = [...c.equipment];
+      for (const entry of result.equipment.slice(c.equipment.length)) {
+        const alreadyArmored = equipment.some(e => e.equipped && e.itemType === 'armor' && (entry.armorCategory === 'shield' ? e.armorCategory === 'shield' : e.armorCategory !== 'shield'));
+        equipment.push({ ...entry, equipped: equipOnReceipt && (entry.itemType === 'weapon' || (entry.itemType === 'armor' && !alreadyArmored)) });
+      }
+      return {...c,equipment,currency:result.currency};
+    }
     const k = STARTING[c.classNameEn]?.[Number(s.equipment[0])];
     if (!k)
         return c;

@@ -1,4 +1,6 @@
 'use client';
+import { withClassSpells } from '@/lib/classes/rules';
+import { toClassOption } from '@/lib/classes/options';
 
 import { limitedUseLabel } from '@/lib/homebrew/limited-use';
 
@@ -62,14 +64,16 @@ import { SpeciesPicker, SPECIES_ARTWORK } from './species-picker';
  */
 
 export function CreateWizard({
-  spells,
+  spells: sourceSpells,
   spellsError,
   items = [],
   customFeats = [],
+  customClasses = [],
   customBackgrounds = [],
   customSpecies = [],
   customSpeciesOffline = false,
 }: {
+  customClasses?: import('@/lib/classes/types').CustomClass[];
   customFeats?: import('@/lib/feats/types').CustomFeat[];
   items?: import('@/lib/catalog/types').CatalogItem[];
   spells: ChoiceSpell[];
@@ -112,7 +116,9 @@ export function CreateWizard({
 
   const allSpecies = [...SPECIES, ...customSpecies];
   const species = allSpecies.find((s) => s.cn === speciesCn) ?? null;
-  const cls = CLASSES.find((c) => c.cn === classCn) ?? null;
+  const allClasses = [...CLASSES,...customClasses.map(toClassOption)];
+  const cls = allClasses.find((c) => c.en === classCn || (!c.customClass && c.cn === classCn)) ?? null;
+  const spells=withClassSpells(sourceSpells,cls?.customClass);
   const allBackgrounds = [...BACKGROUNDS, ...customBackgrounds];
   const bg = allBackgrounds.find((b) => b.cn === bgCn) ?? null;
 
@@ -449,8 +455,8 @@ export function CreateWizard({
             <IllustratedOptionPicker
               ariaLabel="職業"
               columns="classes"
-              options={CLASSES.map((c) => ({ key: c.cn, label: c.cn, subtitle: c.en, artwork: CLASS_ARTWORK[c.en] }))}
-              selected={classCn}
+              options={allClasses.map((c) => ({ key: c.en, label: c.cn, subtitle: c.customClass ? '自創收藏' : c.en, artwork: CLASS_ARTWORK[c.en] }))}
+              selected={cls?.en ?? classCn}
               onSelect={(k) => {
                 setClassCn(k);
                 setClassSkills([]);
@@ -464,7 +470,7 @@ export function CreateWizard({
             {cls && (
               <DescCard
                 title={cls.cn}
-                titleEn={cls.en}
+                titleEn={cls.customClass ? cls.customClass.nameEn : cls.en}
                 artwork={CLASS_ARTWORK[cls.en]}
                 description={cls.description}
                 chips={

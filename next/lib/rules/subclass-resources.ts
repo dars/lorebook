@@ -1,15 +1,16 @@
+import { syncCustomClass } from '@/lib/classes/rules';
 import type { Character, ClassResource } from '@/lib/domain/character';
 import { limitedUseMax, limitedUseScaling, syncSpellcastingResources } from './limited-use';
 
 /** 只讀角色快照；重載不回滿，來源內容的刪改也不會改動已取得的能力。 */
 export function syncSubclassResources(c: Character): Character {
-  c = syncSpellcastingResources(c);
+  c = syncCustomClass(syncSpellcastingResources(c));
   const subclass = c.customSubclass;
   if (!subclass) return c;
 
   const resources = [...c.resources];
   subclass.features.forEach((feature, index) => {
-    if (feature.level > c.level || feature.sharedResource || !feature.limitedUse || !feature.name.trim()) return;
+    if (feature.level > c.level || feature.sharedResource || feature.classResourceId || !feature.limitedUse || !feature.name.trim()) return;
     const key = `${subclass.id}/${index}`;
     const existing = resources.findIndex((r) => r.subclassFeatureKey === key);
     const old = existing < 0 ? undefined : resources[existing];
@@ -38,6 +39,7 @@ export function subclassFeatureResource(c: Character, index: number): ClassResou
   const s = c.customSubclass;
   const f = s?.features[index];
   if (!s || !f || !f.name.trim() || f.level > c.level || s.classEn !== c.classNameEn) return;
+  if (f.classResourceId && c.customClass) return c.resources.find(r=>r.nameEn===`custom-class-resource:${c.customClass!.id}:${f.classResourceId}`);
   if (f.sharedResource && ['Cleric', 'Paladin'].includes(c.classNameEn)) {
     return c.resources.find(r => !r.subclassFeatureKey && r.nameEn === 'Channel Divinity');
   }

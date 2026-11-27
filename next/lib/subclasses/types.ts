@@ -18,6 +18,7 @@ export const SubclassFeature = z.object({
   name: z.string(),
   description: z.string().default(''),
   limitedUse: LimitedUse.optional(),
+  classResourceId: z.string().max(160).optional(),
   sharedResource: z.literal('Channel Divinity').optional(),
 });
 
@@ -36,7 +37,7 @@ export const CustomSubclass = z.object({
    */
   levels: z.array(z.number().int()),
   features: z.array(SubclassFeature).default([]),
-}).refine(s => s.features.every(f => !f.sharedResource || (!f.limitedUse && ['Cleric', 'Paladin'].includes(s.classEn))), {
+}).refine(s => s.features.every(f => (!f.classResourceId || (s.classEn.startsWith('homebrew-class:') && !f.limitedUse && !f.sharedResource)) && (!f.sharedResource || (!f.limitedUse && ['Cleric', 'Paladin'].includes(s.classEn)))), {
   message: '共用引導神力僅適用牧師或聖騎士，且不能同時設定獨立次數',
 });
 

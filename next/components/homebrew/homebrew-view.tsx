@@ -1,3 +1,5 @@
+import { ClassBody } from '@/components/classes/class-body';
+import { featEffectLabel } from '@/lib/feats/effects';
 import type { ReactNode } from 'react';
 import { spellFromCustom } from '@/lib/spells/types';
 import { SpellCard } from '@/components/character/spell-card';
@@ -54,7 +56,8 @@ export function HomebrewView({
         )}
       </ParchmentCard>
 
-      {content.kind === 'feat' && <ParchmentCard className="mt-3 p-4"><p className="text-gold">{content.data.category === 'origin' ? '起源專長' : '戰鬥風格'}{content.data.repeatable ? ' · 可重複取得' : ''}</p><p className="mt-2 whitespace-pre-wrap text-text-primary">{content.data.description}</p><p className="mt-3 text-small text-text-secondary">以文字記錄效果；採用後請依說明自行套用。</p></ParchmentCard>}
+      {content.kind === 'class' && <ClassBody value={content.data}/>}
+      {content.kind === 'feat' && <ParchmentCard className="mt-3 p-4"><p className="text-gold">{content.data.category === 'origin' ? '起源專長' : '戰鬥風格'}{content.data.repeatable ? ' · 可重複取得' : ''}</p><p className="mt-2 whitespace-pre-wrap text-text-primary">{content.data.description}</p><ul>{content.data.effects.map((e,i)=><li key={i}>{featEffectLabel(e)}</li>)}</ul><p className="mt-3 text-small text-text-secondary">已設定的數值效果會自動套用，其他敘述需自行執行。</p></ParchmentCard>}
       {content.kind === 'background' && <BackgroundBody b={content.data} />}
       {content.kind === 'subclass' && <SubclassBody s={content.data} />}
       {content.kind === 'species' && <SpeciesBody s={content.data} />}

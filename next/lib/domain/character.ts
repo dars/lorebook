@@ -1,3 +1,4 @@
+import { CustomClass } from '@/lib/classes/types';
 import { BackgroundKits } from '@/lib/backgrounds/equipment';
 import { CustomFeat } from '@/lib/feats/types';
 import { reconcileEquipmentHp } from '@/lib/rules/equipment-effects';
@@ -34,7 +35,8 @@ import { syncSubclassResources } from '@/lib/rules/subclass-resources';
  */
 
 // ── 列舉 ─────────────────────────────────────
-export const SpellCastKind = z.enum(['action', 'bonus', 'reaction', 'other']);
+import { Spell } from './spell';
+export { Spell, SpellCastKind } from './spell';
 export const ItemType = z.enum(['weapon', 'armor', 'gear', 'consumable']);
 export const ItemSource = z.enum(['catalog', 'custom']);
 export const ArmorCategory = z.enum([
@@ -70,30 +72,6 @@ export const Skill = z.object({
   abilityType: z.string(),
   modifier: z.number().int(),
   proficient: z.boolean().default(false),
-});
-
-export const Spell = z.object({
-  spellAbility: z.string().optional(),
-  castingSources: z.array(z.object({source:z.string(),title:z.string(),ability:z.string().optional(),free:z.enum(['atWill','short','long']).optional()})).optional(),
-  alwaysPrepared: z.boolean().optional(),
-  progressionSource: z.string().optional(),
-  homebrewId: z.string().optional(),
-  /** 自創法術的資格快照；來源修改或刪除後仍能判斷學派與儀式名額。 */
-  homebrewSchool: z.string().optional(),
-  homebrewRitual: z.boolean().optional(),
-  name: z.string(),
-  nameEn: z.string().default(''),
-  level: z.number().int(),
-  description: z.string().default(''),
-  upgrade: z.string().default(''),
-  damage: z.string().default(''),
-  damageType: z.string().default(''),
-  range: z.string().default(''),
-  /** 純顯示字串（如 '1 動作'）——邏輯判斷一律看 castKind。 */
-  castingTime: z.string().default('1 action'),
-  castKind: SpellCastKind.default('action'),
-  prepared: z.boolean().default(true),
-  concentration: z.boolean().default(false),
 });
 
 export const SpellSlots = z.object({
@@ -275,6 +253,7 @@ export const Character = z.object({
    */
   speciesHpPerLevel: z.number().int().default(0),
   className: z.string().default(''),
+  customClass: CustomClass.optional(),
   classNameEn: z.string().default(''),
   subclass: z.string().default(''),
   subclassEn: z.string().default(''),
@@ -391,7 +370,7 @@ export const Character = z.object({
 export type AbilityScore = z.infer<typeof AbilityScore>;
 export type AbilityScores = z.infer<typeof AbilityScores>;
 export type Skill = z.infer<typeof Skill>;
-export type Spell = z.infer<typeof Spell>;
+
 export type SpellSlots = z.infer<typeof SpellSlots>;
 export type Weapon = z.infer<typeof Weapon>;
 export type Equipment = z.infer<typeof Equipment>;

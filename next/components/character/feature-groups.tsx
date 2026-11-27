@@ -1,5 +1,6 @@
 'use client';
 
+import { featEffectLabel } from '@/lib/feats/effects';
 import { useState } from 'react';
 import type { Character } from '@/lib/domain/character';
 import { featureArmorViolation } from '@/lib/rules/ac';
@@ -39,6 +40,7 @@ function Group({ group, c }: { group: FeatureGroup; c: Character }) {
           </button>
           {expanded.has(index) && <div className="border-t border-border-2 py-3 pl-6">
             <p className="whitespace-pre-wrap break-words text-body text-text-primary">{f.description || '這項特性沒有說明文字。'}</p>
+            {!!f.homebrewFeat?.effects.length && <ul className="mt-2 text-small text-gold">{f.homebrewFeat.effects.map((e,i)=><li key={i}>{featEffectLabel(e)}（自動套用）</li>)}</ul>}
             {f.source && <p className="mt-3 text-small text-text-secondary">來源：{f.source}</p>}
           </div>}
         </div>;

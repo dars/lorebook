@@ -1,4 +1,5 @@
 'use client';
+import { ClassPowers } from '@/components/classes/class-powers';
 
 import {WarlockPowers} from './warlock-powers';
 import {hasInvocation,pactAttacks} from '@/lib/rules/warlock';
@@ -248,7 +249,7 @@ export function ActionsSection({
           {c.classNameEn==='Rogue'&&<Category label="盜賊能力" count="偷襲與效果" open={!collapsed.has('cat.rogue')} onToggle={()=>toggle('cat.rogue')}><RoguePowers c={c} kind="other"/></Category>}
           {c.classNameEn==='Monk'&&<Category label="武僧能力" count="專注與效果" open={!collapsed.has('cat.monk')} onToggle={()=>toggle('cat.monk')}><MonkPowers c={c} kind="other"/></Category>}
           {c.classNameEn==='Druid'&&c.level>=2&&<Category label="德魯伊能力" count="動作與資源" open={!collapsed.has('cat.druid')} onToggle={()=>toggle('cat.druid')}><DruidPowers c={c}/></Category>}
-          <SubclassPowers c={c} />
+          <ClassPowers c={c}/><SubclassPowers c={c} />
           {cleric.length>0&&<Category label="牧師能力" count={`${cleric.length} 項魔法動作`} open={!collapsed.has('cat.cleric')} onToggle={()=>toggle('cat.cleric')}><ClericPowers c={c}/></Category>}
           {bard.some(p=>p.kind==='free'||p.kind==='passive')&&<Category label="能力 · 不耗動作／被動" count={`${bard.filter(p=>p.kind==='free'||p.kind==='passive').length} 項`} open={!collapsed.has('cat.bard')} onToggle={()=>toggle('cat.bard')}><BardPowers c={c} kind="free"/><BardPowers c={c} kind="passive"/></Category>}
           {freeFeatures.length > 0 && <Category label="職業能力 · 不耗動作" count={`${freeFeatures.length} 項`} open={!collapsed.has('cat.class')} onToggle={() => toggle('cat.class')}>{freeFeatures.map(featureCard)}</Category>}

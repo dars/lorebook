@@ -1,3 +1,4 @@
+import { featSkillBonus } from '@/lib/feats/effects';
 import type { Character, Equipment, EquipmentEffect } from '@/lib/domain/character';
 import { abilityModifier } from './ability';
 
@@ -60,7 +61,7 @@ export function equipmentStats(c: Character) {
   const wisdomBonusDelta = Math.max(1, abilityScores.wis.modifier) - Math.max(1, c.abilityScores.wis.modifier);
   const skills = c.skills.map(skill => {
     const key = abilityKey(skill.abilityType);
-    return { ...skill, modifier: skill.modifier + (abilityScores[key] ? delta(key) : 0) + (boosted.includes(skill.nameEn) ? wisdomBonusDelta : 0) };
+    return { ...skill, modifier: skill.modifier + featSkillBonus(c, skill.name, skill.nameEn) + (abilityScores[key] ? delta(key) : 0) + (boosted.includes(skill.nameEn) ? wisdomBonusDelta : 0) };
   });
   const casterKey = abilityKey(c.spellcastingAbility);
   const castingDelta = abilityScores[casterKey] ? delta(casterKey) : 0;
@@ -68,7 +69,7 @@ export function equipmentStats(c: Character) {
     abilityScores,
     skills,
     initiative: c.initiative + delta('dex'),
-    passivePerception: c.passivePerception + delta('wis'),
+    passivePerception: c.passivePerception + delta('wis') + featSkillBonus(c, '感知', 'Perception'),
     spellAttack: c.spellAttack + castingDelta,
     spellDc: c.spellDc > 0 ? c.spellDc + castingDelta : c.spellDc,
     maxHp: Math.max(1, c.maxHp + delta('con') * c.level),

@@ -1,3 +1,4 @@
+import { withClassSpells } from '@/lib/classes/rules';
 import { fetchSpells } from '@/lib/catalog/fetch';
 import type { Character } from '@/lib/domain/character';
 import { fetchCustomSpells } from './actions';
@@ -8,7 +9,7 @@ import { spellFromCustom } from './types';
 export async function fetchChoiceSpells(character?: Character) {
   const [catalog, custom] = await Promise.all([fetchSpells(), fetchCustomSpells()]);
   return {
-    rows: mergeChoiceSpells(catalog.rows, custom.spells.map((s) => ({ spell: spellFromCustom(s), school: s.school, ritual: s.ritual })), character),
+    rows: withClassSpells(mergeChoiceSpells(catalog.rows, custom.spells.map((s) => ({ spell: spellFromCustom(s), school: s.school, ritual: s.ritual })), character), character?.customClass),
     error: catalog.error || custom.error
       ? '部分法術暫時無法載入，請稍後重新整理；自創收藏也需要連線才能載入。' : null,
   };

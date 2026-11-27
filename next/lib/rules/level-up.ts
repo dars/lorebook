@@ -1,3 +1,4 @@
+import { classLevel, customSlots, syncCustomClass } from '@/lib/classes/rules';
 import { reconcileEquipmentHp } from './equipment-effects';
 import {backfillWarlock} from './warlock';
 import {backfillSorcerer} from './sorcerer';
@@ -89,13 +90,13 @@ export function planFor(
     hitDieFaces: c.hitDieFaces,
     averageHp: averageHitDieValue(c.hitDieFaces),
     speciesHpPerLevel,
-    pickSubclass: target === 3,
-    hasAsi: asiLevelsFor(c.classNameEn).has(target),
-    isCaster: progression !== 'none',
-    newSlotTotals: spellSlotTotalsFor(progression, target),
+    pickSubclass: c.customClass ? target === Math.min(...c.customClass.subclassLevels) : target === 3,
+    hasAsi: classLevel(c,target)?.asi ?? asiLevelsFor(c.classNameEn).has(target),
+    isCaster: c.customClass ? !!c.customClass.spellAbility : progression !== 'none',
+    newSlotTotals: c.customClass ? customSlots(c.customClass,target) : spellSlotTotalsFor(progression, target),
     cantripPicks: newCantripPicksFor(c.classNameEn, target),
     spellPicks: newSpellPicksFor(c.classNameEn, target),
-    maxRing: maxSpellRingFor(progression, target),
+    maxRing: c.customClass ? Math.max(0,...Object.keys(customSlots(c.customClass,target)).map(Number)) : maxSpellRingFor(progression, target),
   };
 }
 
@@ -107,7 +108,7 @@ export function planFor(
  * 那一步不會再出現。
  */
 export const needsSubclassPick = (c: Character) =>
-  c.level >= 3 && c.subclass.trim() === '' && c.customSubclass == null;
+  c.level >= (c.customClass ? Math.min(...c.customClass.subclassLevels) : 3) && c.subclass.trim() === '' && c.customSubclass == null;
 
 /**
  * 補選子職：只寫入子職與其特性，**不動等級與任何數值**。
@@ -259,7 +260,7 @@ export function applyLevelUp(
     spells: [...c.spells, ...(choices.spells ?? [])],
     resources: syncClassResources(c.resources, c.classNameEn, target, newScores),
   };
-  return reconcileEquipmentHp(c, syncSubclassResources(backfillWarlock(backfillSorcerer(backfillRanger(backfillRogue(backfillMonk(backfillDruid(backfillCleric(backfillBard(backfillBarbarian(backfillWizard(c.progression ? recalculateChoiceSkills(result) : result))))))))))));
+  return reconcileEquipmentHp(c, syncCustomClass(syncSubclassResources(backfillWarlock(backfillSorcerer(backfillRanger(backfillRogue(backfillMonk(backfillDruid(backfillCleric(backfillBard(backfillBarbarian(backfillWizard(c.progression ? recalculateChoiceSkills(result) : result)))))))))))));
 }
 
 /**

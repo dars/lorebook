@@ -1,3 +1,4 @@
+import { featWeaponBonus } from '@/lib/feats/effects';
 import { canEquip, effectiveAbility, equipmentWeaponBonus } from './equipment-effects';
 import {hasInvocation,pactAttacks} from './warlock';
 import {sneakDice} from './rogue';
@@ -63,6 +64,8 @@ export function attackEntries(c: Character): AttackEntry[] {
     const mod = (e.finesse||monk) ? Math.max(str, dex) : ranged ? dex : str;
     const usesStrength = (e.finesse||monk) ? str >= dex : !ranged;
     const bonus = equipmentWeaponBonus(e);
+    const feat = featWeaponBonus(c, ranged ? 'ranged' : 'melee');
+    bonus.attack += feat.attack; bonus.damage += feat.damage;
     const damageMod = mod + bonus.damage + (usesStrength && rageActive(c) ? rageDamage(c) : 0);
     const baseDamage=monk&&/^1d(\d+)$/.test(e.damage)&&Number(e.damage.slice(2))<die?`1d${die}`:e.damage;
     const damage = damageMod === 0 ? baseDamage : `${baseDamage}${damageMod > 0 ? `+${damageMod}` : `${damageMod}`}`;
@@ -82,14 +85,16 @@ export function attackEntries(c: Character): AttackEntry[] {
   }
 
   if(c.pactWeapon&&hasInvocation(c,'Pact of the Blade')){
-    const w=c.pactWeapon,mod=effectiveAbility(c, 'cha').modifier;
-    entries.push({name:`契約武器 · ${w.name}`,nameEn:w.nameEn,hitBonus:mod+prof,damage:`${w.damage}${mod>=0?'+':''}${mod}`,damageType:w.damageType,quantity:1,unarmed:false,properties:[`${w.damageType} 傷害`,...(['Glaive','Greataxe','Greatsword','Halberd','Lance','Maul','Pike'].includes(w.nameEn)&&effectiveAbility(c, 'str').score<13?['重型武器：力量未達13，攻擊擲骰具有劣勢。']:[]),`魅力攻擊 · 每個攻擊動作${pactAttacks(c)}次（僅限契約武器）`,'可作施法法器；離身超過5呎滿1分鐘或死亡時解除契約。']});
+    const w=c.pactWeapon,mod=effectiveAbility(c, 'cha').modifier,feat=featWeaponBonus(c,'melee'),damageMod=mod+feat.damage;
+    entries.push({name:`契約武器 · ${w.name}`,nameEn:w.nameEn,hitBonus:mod+prof+feat.attack,damage:`${w.damage}${damageMod>=0?'+':''}${damageMod}`,damageType:w.damageType,quantity:1,unarmed:false,properties:[`${w.damageType} 傷害`,...(['Glaive','Greataxe','Greatsword','Halberd','Lance','Maul','Pike'].includes(w.nameEn)&&effectiveAbility(c, 'str').score<13?['重型武器：力量未達13，攻擊擲骰具有劣勢。']:[]),`魅力攻擊 · 每個攻擊動作${pactAttacks(c)}次（僅限契約武器）`,'可作施法法器；離身超過5呎滿1分鐘或死亡時解除契約。']});
   }
+  const unarmedBonus = featWeaponBonus(c, 'unarmed');
+  const unarmedDamage = unarmedMod + unarmedBonus.damage;
   entries.push({
     name: '徒手攻擊',
     nameEn: 'Unarmed Strike',
-    hitBonus: unarmedMod + prof,
-    damage: martial?`1d${die}${unarmedMod===0?'':unarmedMod>0?`+${unarmedMod}`:unarmedMod}`:`${Math.max(0, 1 + str + (rageActive(c) ? rageDamage(c) : 0))}`,
+    hitBonus: unarmedMod + prof + unarmedBonus.attack,
+    damage: martial?`1d${die}${unarmedDamage===0?'':unarmedDamage>0?`+${unarmedDamage}`:unarmedDamage}`:`${Math.max(0, 1 + str + unarmedBonus.damage + (rageActive(c) ? rageDamage(c) : 0))}`,
     damageType: 'bludgeoning',
     quantity: 1,
     unarmed: true,
@@ -100,6 +105,7 @@ export function attackEntries(c: Character): AttackEntry[] {
 }
 
 export function attacksPerAction(c:Character):number {
+ if(c.customClass)return c.customClass.levels[c.level-1].attacks;
  if(c.classNameEn==='Fighter')return c.level>=20?4:c.level>=11?3:c.level>=5?2:1;
  return ['Barbarian','Monk','Paladin','Ranger'].includes(c.classNameEn)&&c.level>=5?2:1;
 }

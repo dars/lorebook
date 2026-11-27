@@ -1,3 +1,4 @@
+import { syncCustomClass, customSlots } from '@/lib/classes/rules';
 import { limitedUseMax, limitedUseScaling } from '@/lib/rules/limited-use';
 import {backfillWarlock} from '@/lib/rules/warlock';
 import {backfillSorcerer} from '@/lib/rules/sorcerer';
@@ -226,7 +227,7 @@ export function buildCharacter(input: CreationInput, id: string): Character {
     },
   ];
 
-  return backfillWarlock(backfillSorcerer(backfillRanger(backfillRogue(backfillMonk(backfillBard(backfillBarbarian(backfillWizard(CharacterSchema.parse({
+  return syncCustomClass(backfillWarlock(backfillSorcerer(backfillRanger(backfillRogue(backfillMonk(backfillBard(backfillBarbarian(backfillWizard(CharacterSchema.parse({
     id,
     name: name.trim(),
     species: species.cn,
@@ -234,6 +235,7 @@ export function buildCharacter(input: CreationInput, id: string): Character {
     speciesHpPerLevel: species.hpPerLevel,
     className: cls.cn,
     classNameEn: cls.en,
+    customClass: cls.customClass,
     level: 1,
     background: background.cn,
     backgroundEn: background.en,
@@ -257,7 +259,7 @@ export function buildCharacter(input: CreationInput, id: string): Character {
     skills,
     cantrips,
     spells,
-    spellSlots: caster ? [{ level: 1, total: cls.level1Slots, used: 0 }] : [],
+    spellSlots: cls.customClass ? Object.entries(customSlots(cls.customClass,1)).map(([level,total])=>({level:Number(level),total,used:0})) : caster ? [{ level: 1, total: cls.level1Slots, used: 0 }] : [],
     features,
     // 2024 角色至少會通用語（規則上來自種族與背景，兩者目前皆未建模語言來源）。
     languages: ['通用語'],
@@ -267,7 +269,7 @@ export function buildCharacter(input: CreationInput, id: string): Character {
       ...speciesResources(species, PB, { spellcastingAbility: cls.spellAbility, abilityScores, equipment: [] }),
     ],
     hitDieFaces: cls.hitDie,
-  })))))))));
+  }))))))))));
 }
 
 /**
