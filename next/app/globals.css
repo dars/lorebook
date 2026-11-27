@@ -314,6 +314,13 @@ body {
   outline-offset: 2px;
 }
 
+/* 表單欄位緊貼捲動容器時，外擴的焦點環會被裁切；改畫在欄位內側。 */
+textarea:focus-visible,
+select:focus-visible,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible {
+  outline-offset: -2px;
+}
+
 /* 主題選單由外層呈現鍵盤焦點，避免原生選單與外層出現雙重框線。 */
 .theme-select:focus-visible {
   outline: none;
