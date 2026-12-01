@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LimitedUse } from '@/lib/homebrew/limited-use';
+import { Spell } from '@/lib/domain/spell';
 
 import levels from './feature-levels.json';
 
@@ -17,7 +18,14 @@ export const SubclassFeature = z.object({
   level: z.number().int(),
   name: z.string(),
   description: z.string().default(''),
+  /** 解鎖等級獨立於能力等級（例如 3 級能力在 5／7／9 級再授予法術）。 */
+  spellGrants: z.array(z.object({ level: z.number().int().min(1).max(20), spell: Spell, ability: z.enum(['INT', 'WIS', 'CHA']).optional() })).optional(),
   limitedUse: LimitedUse.optional(),
+  /** 高等級調整同一資源池；未填時不依子職名稱推測升級規則。 */
+  resourceUpgrades: z.array(z.object({
+    level: z.number().int().min(1).max(20),
+    limitedUse: LimitedUse,
+  })).optional(),
   classResourceId: z.string().max(160).optional(),
   sharedResource: z.literal('Channel Divinity').optional(),
 });
@@ -39,10 +47,24 @@ export const CustomSubclass = z.object({
   features: z.array(SubclassFeature).default([]),
 }).refine(s => s.features.every(f => (!f.classResourceId || (s.classEn.startsWith('homebrew-class:') && !f.limitedUse && !f.sharedResource)) && (!f.sharedResource || (!f.limitedUse && ['Cleric', 'Paladin'].includes(s.classEn)))), {
   message: '共用引導神力僅適用牧師或聖騎士，且不能同時設定獨立次數',
+}).refine(s => s.features.every(f => !resourceUpgradeIssue(f, s.levels)), {
+  message: '資源升級須屬於獨立次數能力，使用較高的子職特性等級，且每個等級只能設定一次',
 });
 
 export type SubclassFeature = z.infer<typeof SubclassFeature>;
 export type CustomSubclass = z.infer<typeof CustomSubclass>;
+
+export function resourceUpgradeIssue(feature: SubclassFeature, levels: number[]): string | null {
+  const upgrades = feature.resourceUpgrades ?? [];
+  if (!upgrades.length) return null;
+  if (!feature.limitedUse || feature.sharedResource || feature.classResourceId) return '資源升級僅適用獨立次數能力';
+  if (new Set(upgrades.map(u => u.level)).size !== upgrades.length ||
+      upgrades.some(u => !Number.isInteger(u.level) || u.level <= feature.level || !levels.includes(u.level))) {
+    return '資源升級須使用較高的子職特性等級，且每個等級只能設定一次';
+  }
+  if (upgrades.some(u => !LimitedUse.safeParse(u.limitedUse).success)) return '資源升級的有限次數設定無效';
+  return null;
+}
 
 /**
  * 各職業的子職特性等級。
@@ -78,6 +100,8 @@ export function validate(b: Partial<CustomSubclass>): string | null {
     if (!featureLevelsFor(b.classEn).includes(feature.level)) {
       return '特性等級需符合母職業的子職等級';
     }
+    const upgradeIssue = resourceUpgradeIssue(feature, featureLevelsFor(b.classEn));
+    if (upgradeIssue) return upgradeIssue;
     if (feature.sharedResource && (feature.limitedUse || !['Cleric', 'Paladin'].includes(b.classEn))) return '共用引導神力僅適用牧師或聖騎士，且不能同時設定獨立次數';
     if (feature.limitedUse && !LimitedUse.safeParse(feature.limitedUse).success) {
       return '有限次數能力需選擇合法次數與短休或長休';

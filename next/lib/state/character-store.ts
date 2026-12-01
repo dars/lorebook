@@ -1,6 +1,8 @@
 'use client';
 import { syncSubclassResources } from '@/lib/rules/subclass-resources';
+import { syncSubclassSpells } from '@/lib/rules/subclass-spells';
 import { canEquip, equipmentStats, reconcileEquipmentHp, syncEquipmentAbilityResources } from '@/lib/rules/equipment-effects';
+import { adjustEquipmentResource, recoverEquipmentResources } from '@/lib/rules/equipment-resources';
 import {recoverPact} from '../rules/warlock';
 import {endIncapacitatedDruidEffects} from '@/lib/rules/druid';
 import { interventionAfterLongRest } from '@/lib/rules/cleric';
@@ -73,7 +75,7 @@ export const useCharacterStore = create<State & Actions>((set) => ({
   update: (fn) =>
     set((s) => {
       if (!s.character) return s;
-      let character = endIncapacitatedDruidEffects(syncSubclassResources(syncEquipmentAbilityResources(reconcileEquipmentHp(s.character, fn(s.character)))));
+      let character = endIncapacitatedDruidEffects(syncSubclassSpells(syncSubclassResources(syncEquipmentAbilityResources(reconcileEquipmentHp(s.character, fn(s.character))))));
       if(character.monkSuperiorDefense&&character.conditions.some(x=>['失能','昏迷','麻痺','石化','震懾','Incapacitated','Unconscious','Paralyzed','Petrified','Stunned'].includes(x)))character={...character,monkSuperiorDefense:false};
       return { character: character.raging && !rageActive(character) ? {...character, raging:false} : character, dirty:true };
     }),
@@ -192,6 +194,7 @@ export const characterActions = {
         monkSuperiorDefense: false,
         spellSlots: c.spellSlots.map((s) => ({ ...s, total: s.total-(c.druidCreatedSlots?.[s.level]??0)-(c.sorceryCreatedSlots?.[s.level]??0), used: 0 })).filter(s=>s.total>0),
         resources: c.resources.map((r) => interventionAfterLongRest(c,r)),
+        equipment: c.equipment.map(recoverEquipmentResources),
         ...(c.divineInterventionRests!==undefined?{divineInterventionRests:Math.max(0,c.divineInterventionRests-1)}:{}),
         exhaustionLevel: clamp(c.exhaustionLevel - 1, 0, 6),
         hitDiceUsed: clamp(c.hitDiceUsed - regain, 0, c.level),
@@ -342,6 +345,10 @@ export const characterActions = {
       equipment: [...c.equipment, item],
       mageArmorActive: item.equipped && item.itemType === 'armor' && item.armorCategory !== 'shield' ? false : c.mageArmorActive,
     }));
+  },
+
+  adjustEquipmentResource(itemIndex: number, resourceIndex: number, delta: number) {
+    useCharacterStore.getState().update(c => adjustEquipmentResource(c, itemIndex, resourceIndex, delta));
   },
 
   updateItem(index: number, item: Character['equipment'][number]) {

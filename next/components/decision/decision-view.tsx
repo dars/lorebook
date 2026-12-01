@@ -1,5 +1,5 @@
 'use client';
-import { equipmentStats } from '@/lib/rules/equipment-effects';
+import { equipmentStats, effectiveSavingThrow } from '@/lib/rules/equipment-effects';
 
 import {WarlockPowers} from './warlock-powers';
 import {SorcererPowers} from './sorcerer-powers';
@@ -494,9 +494,7 @@ function ChecksPanel({ c }: { c: Character }) {
     abilities.map(([k, cn, en]) => ({
       name: cn,
       nameEn: en,
-      value:
-        equipmentStats(c).abilityScores[k].modifier +
-        (equipmentStats(c).abilityScores[k].proficientSave ? c.proficiencyBonus : 0),
+      value: effectiveSavingThrow(c, k),
       prof: equipmentStats(c).abilityScores[k].proficientSave,
     })),
     equipmentStats(c).skills.map((s) => ({

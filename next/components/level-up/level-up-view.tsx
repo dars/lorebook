@@ -3,6 +3,8 @@
 import { PALADIN_NAMES, backfillPaladin } from '@/lib/rules/paladin';
 import { automaticSpellNames, normalizePreparedSelections, sameSpellName } from '@/lib/rules/progression/granted-spells';
 import { levelUpFeatIssue } from '@/lib/rules/level-up';
+import { clericLevelUpFeatures, isSubclassPlaceholder } from '@/lib/rules/cleric-features';
+import { subclassFeatureSnapshots } from '@/lib/rules/subclass-features';
 import { ChoiceEditor } from '@/components/progression/choice-editor';
 import { applyChoices, validateChoices } from '@/lib/rules/progression/engine';
 import type { ChoiceCatalog, Selections } from '@/lib/rules/progression/groups';
@@ -226,6 +228,7 @@ function LevelUpForm({
       ? []
       : classFeatures
           .filter((f) => !f.is_subclass && f.level === plan.targetLevel)
+          .filter(f => initial.classNameEn !== 'Cleric' || !isSubclassPlaceholder({ name: f.name, nameEn: f.eng_name ?? '', isCustom: false }))
           .filter(f=>initial.classNameEn!=='Druid'||!['Primal Strike','Potent Spellcasting'].includes(f.eng_name??''))
           .filter((f) => (featMode === 'asi' || !isFeatSlotFeature(f.eng_name))&&!(plan.targetLevel===19&&f.eng_name==='Epic Boon'))
           .map((f) =>
@@ -254,19 +257,7 @@ function LevelUpForm({
     // 自訂子職的特性自快照取用，不回查來源表——來源可能已被刪除。
     // 選子職的那一級取 ≤ 上限（一次補齊），之後只取該級。
     ...(activeCustom
-      ? activeCustom.features
-          .filter((f) =>
-            showSubclass
-              ? f.level <= subclassThrough
-              : f.level === plan.targetLevel,
-          )
-          .map((f) => ({
-            name: f.name,
-            nameEn: '',
-            source: `子職：${activeCustom.name}`,
-            description: f.description,
-            isCustom: true,
-          }))
+      ? subclassFeatureSnapshots(activeCustom, subclassThrough, showSubclass ? 0 : plan.targetLevel)
       : []),
   ];
 
@@ -296,7 +287,7 @@ function LevelUpForm({
   const choiceReady = choiceIssues.length === 0;
   const preview = choiceReady ? applyChoices(choiceCharacter, effectiveSelections, flowCatalog, 'level', !deferChoices && !subclassOnly) : rawPreview;
 
-  const displayedFeatures = initial.customClass ? [...newFeatures,...preview.features.filter(f=>f.source.startsWith('自創職業：')&&f.source.endsWith(`Lv${plan.targetLevel}`))] : initial.classNameEn==='Druid' ? [...newFeatures.filter(f=>!['Primal Strike','Potent Spellcasting','Subclass Feature'].includes(f.nameEn)),...preview.features.filter(f=>f.source.endsWith(`Lv${plan.targetLevel}`)&&!newFeatures.some(n=>n.nameEn===f.nameEn))] : ['Ranger','Sorcerer'].includes(initial.classNameEn)?newFeatures.map(f=>preview.features.find(p=>!p.isCustom&&p.nameEn.replaceAll("'",'’')===f.nameEn.replaceAll("'",'’'))??f):newFeatures;
+  const displayedFeatures = initial.classNameEn === 'Cleric' ? clericLevelUpFeatures(preview, newFeatures, subclassThrough) : initial.customClass ? [...newFeatures,...preview.features.filter(f=>f.source.startsWith('自創職業：')&&f.source.endsWith(`Lv${plan.targetLevel}`))] : initial.classNameEn==='Druid' ? [...newFeatures.filter(f=>!['Primal Strike','Potent Spellcasting','Subclass Feature'].includes(f.nameEn)),...preview.features.filter(f=>f.source.endsWith(`Lv${plan.targetLevel}`)&&!newFeatures.some(n=>n.nameEn===f.nameEn))] : ['Ranger','Sorcerer'].includes(initial.classNameEn)?newFeatures.map(f=>preview.features.find(p=>!p.isCustom&&p.nameEn.replaceAll("'",'’')===f.nameEn.replaceAll("'",'’'))??f):newFeatures;
 
   /**
    * 草稿的鍵帶角色 id 與目標等級：切到別的角色、或這一級已經升完，

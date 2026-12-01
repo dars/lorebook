@@ -1,5 +1,7 @@
 import type { Character } from '@/lib/domain/character';
 import { CustomSubclass } from '@/lib/subclasses/types';
+import { syncSubclassSpells } from './subclass-spells';
+import { syncSubclassFeatures } from './subclass-features';
 import { subclassFeatureResource, syncSubclassResources } from './subclass-resources';
 
 /** 更新的是角色快照，不能藉由重新套用收藏回滿資源。 */
@@ -24,19 +26,18 @@ export function updateSubclassFromLibrary(c: Character, input: CustomSubclass): 
   if (previous.features.some((_, j) => !used.has(j) && (subclassFeatureResource(c, j)?.current ?? 0) < (subclassFeatureResource(c, j)?.max ?? 0))) {
     throw Error('有已消耗的能力無法對應新版。請先在收藏保留原能力名稱與等級，更新後再調整。');
   }
-  const source = `子職：${previous.name}`;
-  let result = syncSubclassResources({
+  let result = syncSubclassResources(syncSubclassFeatures({
     ...c, customSubclass: next, subclass: next.name, subclassEn: next.nameEn,
-    features: [...c.features.filter(f => f.source !== source), ...next.features.filter(f => f.level <= c.level && f.name.trim()).map(f => ({ name: f.name, nameEn: '', description: f.description, source: `子職：${next.name}`, isCustom: true }))],
     resources: c.resources.filter(r => !r.subclassFeatureKey?.startsWith(`${previous.id}/`)),
-  });
+  }));
   for (const [i, j] of matches) {
     const old = subclassFeatureResource(c, j), current = subclassFeatureResource(result, i);
+    if (old && old.current < old.max && !current) throw Error('有已消耗的能力無法對應新版資源。請保留次數設定後再更新。');
     if (!old || !current) continue;
     // 同一共用池原本已保留，不可再次扣除；獨立池換共用池則帶入舊消耗。
     if (!old.subclassFeatureKey && !current.subclassFeatureKey) continue;
     const spent = Math.max(0, old.max - old.current);
     result = { ...result, resources: result.resources.map(r => r === current ? { ...r, current: Math.max(0, r.current - spent) } : r) };
   }
-  return result;
+  return syncSubclassSpells(result);
 }

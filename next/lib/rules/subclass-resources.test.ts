@@ -110,9 +110,10 @@ describe('自訂子職有限次數能力', () => {
     characterActions.adjustResource(resource.name, -1, resource.subclassFeatureKey);
     const counts = () => useCharacterStore.getState().character!.resources
       .filter((r) => r.name === resource.name).map((r) => r.current);
-    expect(counts()).toEqual([1, 2, 2]);
+    // 無對應特性的舊來源鍵會在同步時清除，無來源鍵的手填資源仍保留。
+    expect(counts()).toEqual([1, 2]);
     characterActions.adjustResource(resource.name, -1);
-    expect(counts()).toEqual([1, 1, 2]);
+    expect(counts()).toEqual([1, 1]);
   });
 
   it('舊子職沒有設定次數時不產生額外資源', () => {

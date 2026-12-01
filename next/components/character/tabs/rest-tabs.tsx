@@ -3,6 +3,7 @@ import { canEquip, equipmentStats, equipmentEffectActive, equipmentEffectLabel }
 import {effectiveSpellDc} from '@/lib/rules/sorcerer';
 
 import { showCantrips } from '@/lib/rules/cantrips-visible';
+import { spellPreparationSummary } from '@/lib/rules/spell-preparation';
 import type { ReactNode } from 'react';
 
 import { CollapsibleSection } from '@/components/ui/collapsible-section';
@@ -16,6 +17,7 @@ import { FeatureGroups } from '../feature-groups';
 /** 法術／物品／傳記三個分頁。版面語彙與其他分頁一致（區段標題＋卡片）。 */
 
 export function SpellsTab({ c, tools }: { c: Character; tools?: { cantrips: ReactNode; spells: ReactNode; book?: ReactNode } }) {
+  const preparation = spellPreparationSummary(c);
   const prepared = RING_LEVELS.map((lv) => ({
     lv,
     spells: c.spells.filter((s) => s.level === lv),
@@ -25,7 +27,7 @@ export function SpellsTab({ c, tools }: { c: Character; tools?: { cantrips: Reac
     <div className="px-4 pb-10">
       <CollapsibleSection en="SPELLCASTING" cn="施法" first>
         {c.spellDc > 0 && <SpellcastingCard c={c} />}
-        {!!c.spells.some(s=>s.alwaysPrepared)&&<p className="mt-2 text-small text-gold">已準備 {c.spells.filter(s=>s.prepared||s.alwaysPrepared).length} 個：一般 {c.spells.filter(s=>s.prepared&&!s.alwaysPrepared).length} 個 ＋ 始終準備 {c.spells.filter(s=>s.alwaysPrepared).length} 個（不占一般名額）</p>}
+        <p className="mt-2 text-small text-gold">已準備 {preparation.total} 個：一般 {preparation.ordinary} / {preparation.cap} 個 ＋ 始終準備 {preparation.alwaysPrepared} 個（不占一般名額）；戲法 {preparation.cantrips} 個（另計）</p>
       </CollapsibleSection>
 
       {(showCantrips(c) && (c.cantrips.length > 0 || tools?.cantrips)) && (
@@ -158,6 +160,7 @@ export function InventoryTab({
   onUseConsumable,
   onAddCustomItem,
   onEditItem,
+  onAdjustEquipmentResource,
 }: {
   c: Character;
   onEditCurrency?: () => void;
@@ -166,6 +169,7 @@ export function InventoryTab({
   onUseConsumable?: (i: number) => void;
   onAddCustomItem?: () => void;
   onEditItem?: (i: number) => void;
+  onAdjustEquipmentResource?: (itemIndex: number, resourceIndex: number, delta: number) => void;
 }) {
   return (
     <div className="px-4 pb-10">
@@ -210,6 +214,7 @@ export function InventoryTab({
             onToggleEquipped={onToggleEquipped}
             onUseConsumable={onUseConsumable}
             onEditItem={onEditItem}
+            onAdjustEquipmentResource={onAdjustEquipmentResource}
           />
         )}
       </CollapsibleSection>
@@ -373,11 +378,13 @@ function EquipmentGroups({
   onToggleEquipped,
   onUseConsumable,
   onEditItem,
+  onAdjustEquipmentResource,
 }: {
   equipment: Character['equipment'];
   onToggleEquipped?: (i: number) => void;
   onUseConsumable?: (i: number) => void;
   onEditItem?: (i: number) => void;
+  onAdjustEquipmentResource?: (itemIndex: number, resourceIndex: number, delta: number) => void;
 }) {
   // 保留原索引：所有回呼都以物品欄的索引為準。
   const indexed = equipment.map((item, i) => ({ item, i }));
@@ -404,6 +411,7 @@ function EquipmentGroups({
                 key={`${item.name}-${i}`}
                 item={item}
                 onEdit={onEditItem && (() => onEditItem(i))}
+                onAdjustResource={onAdjustEquipmentResource && ((resourceIndex, delta) => onAdjustEquipmentResource(i, resourceIndex, delta))}
                 onToggleEquipped={
                   onToggleEquipped &&
                   canEquip(item)
@@ -429,11 +437,13 @@ function EquipmentRow({
   onToggleEquipped,
   onUse,
   onEdit,
+  onAdjustResource,
 }: {
   item: Character['equipment'][number];
   onToggleEquipped?: () => void;
   onUse?: () => void;
   onEdit?: () => void;
+  onAdjustResource?: (resourceIndex: number, delta: number) => void;
 }) {
   // 副標：優先用物品自帶的顯示字串，沒有就由機制欄位湊一句。
   // 「一把劍」與「一把 1d8 劈砍的劍」在跑團中不是同一個資訊量。
@@ -484,7 +494,7 @@ function EquipmentRow({
   );
 
   return (
-    <div className="flex items-center gap-3 rounded-[10px] border border-border bg-surface-1 px-3 py-2.5">
+    <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-border bg-surface-1 px-3 py-2.5">
       {/* 點整列＝編輯。控制項是**同層的兄弟節點**而非巢狀——
           button 裡不能再放 button，那是無效的 HTML 也會吃掉點擊。 */}
       {onEdit ? (
@@ -523,6 +533,14 @@ function EquipmentRow({
           {item.equipped ? '卸下' : '裝備'}
         </button>
       )}
+
+      {item.resources?.map((resource, index) => <div key={index} className="flex w-full flex-wrap items-center gap-2 border-t border-border pt-2 text-small">
+        <span className="min-w-0 flex-1 text-text-primary">{resource.name} · {resource.current} / {resource.max}<span className="block text-text-secondary">{resource.recovery === 'long' ? '長休回復' : '手動回復（例如黎明）'}{!equipmentEffectActive(item) && ' · 未啟用'}</span></span>
+        {onAdjustResource && <>
+          <button type="button" aria-label={`消耗 ${item.name} ${resource.name}`} disabled={!equipmentEffectActive(item) || resource.current <= 0} onClick={() => onAdjustResource(index, -1)} className="min-h-11 rounded-chip border border-border-2 px-3 text-gold disabled:opacity-40">消耗 1 次</button>
+          <button type="button" aria-label={`回復 ${item.name} ${resource.name}`} disabled={resource.current >= resource.max} onClick={() => onAdjustResource(index, 1)} className="min-h-11 rounded-chip border border-border-2 px-3 text-gold disabled:opacity-40">回復 1 次</button>
+        </>}
+      </div>)}
 
       {onUse && (
         <button

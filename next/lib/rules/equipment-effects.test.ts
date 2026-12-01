@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Character, Equipment, EquipmentEffect, parseCharacter } from '@/lib/domain/character';
-import { effectiveAbility, equipmentStats, equipmentAcBonus, equipmentWeaponBonus, equipmentEffectActive, canEquip } from './equipment-effects';
+import { effectiveAbility, equipmentStats, equipmentAcBonus, equipmentWeaponBonus, equipmentEffectActive, canEquip, effectiveSavingThrow, equipmentSaveBonus, EQUIPMENT_ABILITIES } from './equipment-effects';
 import { attackEntries } from './attacks';
 import { computeAc } from './ac';
 import { applyLevelUp, planFor } from './level-up';
@@ -124,6 +124,89 @@ describe('裝備效果', () => {
 
 });
 
+
+describe('明確設定的豁免與施法效果', () => {
+  const cloak = (extra = {}) => Equipment.parse({ name: '自訂守護披風', equipped: true, requiresAttunement: true, attuned: true,
+    effects: [{ kind: 'acBonus', value: 1 }, { kind: 'saveBonus', ability: 'all', value: 1 }], ...extra });
+  const focus = (value: number, extra = {}) => Equipment.parse({ name: `自訂法器 +${value}`, equipped: true, requiresAttunement: true, attuned: true,
+    effects: [{ kind: 'attackBonus', scope: 'spell', value }, { kind: 'spellDcBonus', value }], ...extra });
+
+  it.each([8, 18, 19, 20])('護手將基礎力量 %i 提升至至少19，不改永久值', score => {
+    const c = base(); c.abilityScores.str = { score, modifier: Math.floor((score - 10) / 2), proficientSave: true };
+    c.equipment = [gauntlets()];
+    expect(effectiveAbility(c, 'str').score).toBe(Math.max(score, 19));
+    expect(c.abilityScores.str.score).toBe(score);
+  });
+
+  it('披風設定 AC 與所有豁免後，同時加到熟練及未熟練豁免，不改技能或攻擊', () => {
+    const c = base(); c.abilityScores.dex.proficientSave = false;
+    const before = equipmentStats(c), attacks = attackEntries(c);
+    c.equipment = [cloak(), gauntlets()];
+    expect(computeAc(c).value).toBe(13);
+    expect(EQUIPMENT_ABILITIES.map(([key]) => effectiveSavingThrow(c, key))).toEqual([7, 3, 5, 5, 5, 5]);
+    c.equipment = [cloak()];
+    expect(equipmentStats(c)).toEqual(before);
+    expect(attackEntries(c)).toEqual(attacks);
+  });
+
+  it('單一屬性豁免與所有豁免相加，同名未啟用副本不擋住效果', () => {
+    const c = base();
+    c.equipment = [cloak({ attuned: false }), cloak(), cloak({ quantity: 8 }), Equipment.parse({ name: '自訂體質護符', equipped: true, effects: [{ kind: 'saveBonus', ability: 'con', value: 2 }] })];
+    expect(equipmentSaveBonus(c, 'con')).toBe(3);
+    expect(equipmentSaveBonus(c, 'str')).toBe(1);
+    expect(computeAc(c).value).toBe(13);
+  });
+
+  it.each([1, 2, 3])('明確設定 +%i 法器：保留自訂基值，獨立增加法術命中與 DC', value => {
+    const c = base(); c.spellcastingAbility = 'WIS'; c.spellAttack = 7; c.spellDc = 15;
+    const attacks = attackEntries(c);
+    c.equipment = [focus(value), Equipment.parse({ name: '自訂感知裝備', equipped: true, effects: [{ kind: 'abilityFloor', ability: 'wis', value: 19 }] })];
+    const saved = JSON.stringify(c);
+    expect(equipmentStats(c)).toMatchObject({ spellAttack: 9 + value, spellDc: 17 + value });
+    expect(effectiveSpellDc(c)).toBe(17 + value);
+    expect(attackEntries(c)).toEqual(attacks);
+    expect(JSON.stringify(c)).toBe(saved);
+    expect(equipmentStats(parseCharacter(parseCharacter(JSON.parse(saved))))).toMatchObject({ spellAttack: 9 + value, spellDc: 17 + value });
+    expect(c.equipment[0].effects).toEqual(focus(value).effects);
+  });
+
+  it.each([{ equipped: false }, { attuned: false }, { quantity: 0 }, { equippable: false }, { itemType: 'consumable' }])('停用條件 %j 同時停止 AC、豁免、命中與DC加值', extra => {
+    const c = base(); c.spellAttack = 7; c.spellDc = 15;
+    const before = equipmentStats(c);
+    c.equipment = [cloak(extra), focus(3, extra)];
+    expect(equipmentStats(c)).toEqual(before);
+    expect(computeAc(c).value).toBe(12);
+    expect(EQUIPMENT_ABILITIES.map(([key]) => effectiveSavingThrow(c, key))).toEqual([4, 4, 4, 4, 4, 4]);
+  });
+
+  it('名稱不推定效果或同調；僅有 AC 的披風不給豁免，空效果護符不給加值', () => {
+    const c = base(); c.spellAttack = 7; c.spellDc = 15;
+    c.equipment = [cloak({ effects: [{ kind: 'acBonus', value: 1 }], requiresAttunement: false, attuned: false }), Equipment.parse({ name: '自訂護符', nameEn: 'Amulet of the Devout', equipped: true })];
+    const loaded = parseCharacter(c);
+    expect(loaded.equipment).toEqual(c.equipment);
+    expect(computeAc(loaded).value).toBe(13);
+    expect(effectiveSavingThrow(loaded, 'str')).toBe(4);
+    expect(equipmentStats(loaded)).toMatchObject({ spellAttack: 7, spellDc: 15 });
+  });
+
+  it('DC 加值不增加命中、沒有施法 DC 時仍為零，且不重複套用', () => {
+    const c = base(); c.spellDc = 0; c.spellAttack = 7;
+    c.equipment = [Equipment.parse({ name: '自訂DC法器', equipped: true, effects: [{ kind: 'spellDcBonus', value: 2 }] })];
+    expect(equipmentStats(c)).toMatchObject({ spellAttack: 7, spellDc: 0 });
+    c.spellDc = 15; c.equipment.push(c.equipment[0]);
+    expect(equipmentStats(c)).toMatchObject({ spellAttack: 7, spellDc: 17 });
+    c.classNameEn = 'Sorcerer'; c.innateSorceryActive = true;
+    expect(effectiveSpellDc(c)).toBe(18);
+  });
+
+  it('拒絕無效豁免／DC 數值及屬性，但接受自訂加值', () => {
+    for (const kind of ['saveBonus', 'spellDcBonus']) {
+      for (const value of [0, 11, 1.5, NaN]) expect(EquipmentEffect.safeParse({ kind, value }).success).toBe(false);
+      expect(EquipmentEffect.safeParse({ kind, value: 4 }).success).toBe(true);
+    }
+    expect(EquipmentEffect.safeParse({ kind: 'saveBonus', value: 1, ability: 'STR' }).success).toBe(false);
+  });
+});
 
 describe('可裝備相容判定', () => {
   it('舊武器護甲、已穿戴或有效果的裝備保持可裝備，其餘普通物品不顯示入口', () => {

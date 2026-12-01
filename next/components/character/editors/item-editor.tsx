@@ -5,6 +5,7 @@ import { useId, useState } from 'react';
 import { EditorSheet, FieldLabel } from '@/components/ui/editor-sheet';
 import { Equipment } from '@/lib/domain/character';
 import { ItemEffectFields } from './item-effect-fields';
+import { ItemResourceFields } from './item-resource-fields';
 import { canEquip } from '@/lib/rules/equipment-effects';
 
 /**
@@ -70,7 +71,7 @@ export function ItemEditor({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const valid = Equipment.safeParse(item);
-  const problem = !item.name.trim() ? '名稱必填' : !valid.success ? '效果數值請填整數：能力值 1–30、加值 1–10、武器加值 0–10。' : null;
+  const problem = !item.name.trim() ? '名稱必填' : !valid.success ? '請檢查效果與資源：數值須為整數；能力值 1–30、加值 1–10、武器加值 0–10；資源名稱必填，上限 1–1000，剩餘次數須介於 0 與上限。' : null;
 
   const close = () => {
     setV(null);
@@ -259,6 +260,7 @@ export function ItemEditor({
           {canEquip(item) && item.requiresAttunement && !item.attuned && <p className="text-small text-text-secondary">穿戴並完成同調後，裝備效果才會生效。</p>}
         </div>
         {canEquip(item) && <ItemEffectFields effects={item.effects} weapon={item.itemType === 'weapon'} onChange={effects => set('effects', effects)} />}
+        {canEquip(item) && <ItemResourceFields resources={item.resources ?? []} onChange={resources => set('resources', resources)} />}
       </>}
 
       <div className="mt-4">

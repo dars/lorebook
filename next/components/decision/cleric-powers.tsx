@@ -3,13 +3,13 @@ import { equipmentStats } from '@/lib/rules/equipment-effects';
 
 import {useState} from 'react';
 import type {Character} from '@/lib/domain/character';
-import {clericPowers,channelResource,spendClericPower,preserveLife,isLifeCleric,discipleHealingBonus,type ClericPower,type HealingTarget} from '@/lib/rules/cleric';
+import {clericPowers,channelResource,interventionResource,spendClericPower,preserveLife,isLifeCleric,discipleHealingBonus,type ClericPower,type HealingTarget} from '@/lib/rules/cleric';
 import {useCharacterStore} from '@/lib/state/character-store';
 const button='mb-2 min-h-11 w-full rounded-chip border border-gold px-2 text-small text-gold disabled:opacity-40';
 function PowerCard({c,p}:{c:Character;p:ClericPower}){
  const [wish,setWish]=useState(false),[rests,setRests]=useState(''),[message,setMessage]=useState('');
  const [targets,setTargets]=useState<HealingTarget[]>([]);
- const r=p.resource==='Channel Divinity'?channelResource(c):c.resources.find(r=>r.nameEn===p.resource);
+ const r=p.resource==='Channel Divinity'?channelResource(c):interventionResource(c);
  const cooldown=p.id==='intervention'?(c.divineInterventionRests??0):0;
  const updateTarget=(index:number,patch:Partial<HealingTarget>)=>setTargets(old=>old.map((t,i)=>i===index?{...t,...patch}:t));
  const act=()=>{try{useCharacterStore.getState().update(current=>{if(current.id!==c.id)throw Error('角色已切換，請重新開啟能力。');return p.id==='preserve'?preserveLife(current,targets):spendClericPower(current,p.id,wish?Number(rests):undefined);});setMessage(p.id==='preserve'?'已消耗 1 次引導神力；自己的 HP 已同步，其他目標請依分配更新角色卡。':`已使用${p.name}，消耗 1 次。`);}catch(e){setMessage((e as Error).message);}};

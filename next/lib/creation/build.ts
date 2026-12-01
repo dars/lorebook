@@ -1,3 +1,4 @@
+import { backfillCleric } from '@/lib/rules/cleric';
 import { syncCustomClass, customSlots } from '@/lib/classes/rules';
 import { limitedUseMax, limitedUseScaling } from '@/lib/rules/limited-use';
 import {backfillWarlock} from '@/lib/rules/warlock';
@@ -227,7 +228,7 @@ export function buildCharacter(input: CreationInput, id: string): Character {
     },
   ];
 
-  return syncCustomClass(backfillWarlock(backfillSorcerer(backfillRanger(backfillRogue(backfillMonk(backfillBard(backfillBarbarian(backfillWizard(CharacterSchema.parse({
+  return backfillCleric(syncCustomClass(backfillWarlock(backfillSorcerer(backfillRanger(backfillRogue(backfillMonk(backfillBard(backfillBarbarian(backfillWizard(CharacterSchema.parse({
     id,
     name: name.trim(),
     species: species.cn,
@@ -269,7 +270,7 @@ export function buildCharacter(input: CreationInput, id: string): Character {
       ...speciesResources(species, PB, { spellcastingAbility: cls.spellAbility, abilityScores, equipment: [] }),
     ],
     hitDieFaces: cls.hitDie,
-  }))))))))));
+  })))))))))));
 }
 
 /**

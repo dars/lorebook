@@ -1,5 +1,5 @@
 import { featEffectLabel } from '@/lib/feats/effects';
-import { equipmentStats, EQUIPMENT_ABILITIES, abilityEquipmentSources, equipmentEffectLabel } from '@/lib/rules/equipment-effects';
+import { equipmentStats, EQUIPMENT_ABILITIES, abilityEquipmentSources, equipmentEffectLabel, effectiveSavingThrow } from '@/lib/rules/equipment-effects';
 import {effectiveSpellDc} from '@/lib/rules/sorcerer';
 import { featureSubtitle } from '@/lib/ui/feature-groups';
 import {cantripDamage} from '@/lib/rules/cantrip-damage';
@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { hitDiceRemaining, type Character, type Spell } from '@/lib/domain/character';
 import { computeAc, featureArmorViolation } from '@/lib/rules/ac';
 import { attackEntries } from '@/lib/rules/attacks';
-import { proficientBonus } from '@/lib/rules/ability';
+import { spellPreparationSummary } from '@/lib/rules/spell-preparation';
 import { COIN_SPECS, CoinIcon } from './coins';
 import { CharacterSessionTracker } from './character-session-tracker';
 import { PrintMarks, WriteLine } from './print-fields';
@@ -24,8 +24,9 @@ const sign = (n: number) => n >= 0 ? `+${n}` : `${n}`;
 /** 列印用連續文件：不受目前分頁、收合狀態、螢幕主題或視窗寬度影響。 */
 export function CharacterPrintSheet({ c }: { c: Character }) {
   const ac = computeAc(c);
+  const preparation = spellPreparationSummary(c);
   const spells = [...c.cantrips, ...c.spells].sort((a, b) => a.level - b.level);
-  const caster = spells.length > 0 || c.spellSlots.length > 0 || !!c.spellcastingAbility;
+  const caster = spells.length > 0 || c.spellSlots.length > 0 || !!c.spellcastingAbility || preparation.cap > 0;
   const stats: [string, ReactNode][] = [
     ['護甲等級 AC', <span key="ac">{ac.value} <WriteLine /></span>],
     [`目前 HP · 起始 ${c.currentHp}`, <span key="hp"><WriteLine /> / {equipmentStats(c).maxHp}</span>],
@@ -77,7 +78,7 @@ export function CharacterPrintSheet({ c }: { c: Character }) {
             <tr><th>調整值</th>{ABILITIES.map(([key]) => <td key={key}>{sign(equipmentStats(c).abilityScores[key].modifier)}</td>)}</tr>
             <tr><th>豁免</th>{ABILITIES.map(([key]) => {
               const score = equipmentStats(c).abilityScores[key];
-              return <td key={key}>{score.proficientSave ? '● ' : ''}{sign(proficientBonus(score.modifier, score.proficientSave, c.proficiencyBonus))}</td>;
+              return <td key={key}>{score.proficientSave ? '● ' : ''}{sign(effectiveSavingThrow(c, key))}</td>;
             })}</tr>
           </tbody>
         </table>
@@ -122,6 +123,7 @@ export function CharacterPrintSheet({ c }: { c: Character }) {
           {c.equipment.map((item, i) => <tr key={i}><td>{item.name}{item.nameEn && <small>{item.nameEn}</small>}</td><td>{item.quantity}</td><td className={styles.handwriteCell} /><td>{[item.equipped && '已裝備', item.requiresAttunement && (item.attuned ? '已同調' : '待同調'), item.quest && '任務'].filter(Boolean).join('、') || '—'}<div><WriteLine /></div></td><td>{[item.type, item.damage, item.damageType, ...item.properties, ...(item.effects ?? []).map(equipmentEffectLabel), item.description].filter(Boolean).join(' · ') || '—'}</td></tr>)}
           {c.equipment.length === 0 && <tr><td colSpan={5}>沒有物品</td></tr>}
         </tbody></table>
+        {c.equipment.flatMap((item, i) => (item.resources ?? []).map((resource, j) => <p key={`${i}-${j}`} className={styles.meta}>{item.name} · {resource.name}：起始 {resource.current} / {resource.max} · {resource.recovery === 'long' ? '長休回復' : '手動回復（例如黎明）'} · 目前 <WriteLine /></p>))}
       </Section>
 
       {c.features.length > 0 && <Section title="特性與專長" newPage>{c.features.map((feature, i) => <PrintEntry key={i} text={feature.description}>
@@ -132,6 +134,7 @@ export function CharacterPrintSheet({ c }: { c: Character }) {
 
       {caster && <Section title="施法與法術">
         <p>施法屬性：{c.spellcastingAbility || '—'} · 法術豁免 DC：{effectiveSpellDc(c)} · 法術命中：{sign(equipmentStats(c).spellAttack)}</p>
+        <p className={styles.meta}>已準備 {preparation.total} 個：一般 {preparation.ordinary} / {preparation.cap} 個 ＋ 始終準備 {preparation.alwaysPrepared} 個（不占一般名額）；戲法 {preparation.cantrips} 個（另計）</p>
         {c.spellSlots.length > 0 && <p className={styles.slots}>法術位（剩餘／上限）：{c.spellSlots.map((s) => `${s.level} 環 ${Math.max(0, s.total - s.used)} / ${s.total}`).join('　')}</p>}
         {spells.map((spell, i) => <PrintSpell key={i} spell={{...spell,damage:cantripDamage(spell,c.level)}} />)}
       </Section>}
@@ -157,11 +160,19 @@ function PrintEntry({ text, children }: { text: string; children: ReactNode }) {
 }
 
 function PrintSpell({ spell }: { spell: Spell }) {
+  const prepared = spell.prepared || spell.alwaysPrepared;
+  const sourceFootnote = spell.castingSources?.length
+    ? spell.castingSources.map(source => `${source.title}${source.ability ? ` · ${source.ability}` : ''}${source.free === 'atWill' ? ' · 最低環無限施放' : source.free ? ` · ${source.free === 'short' ? '短休或長休' : '長休'}恢復一次免費施放` : ''}`).join('；')
+    : spell.spellAbility ? `施法屬性：${spell.spellAbility}` : '';
   return <PrintEntry text={[spell.description, spell.upgrade].join('\n')}>
-    <h3>{spell.level === 0 ? '戲法' : `${spell.level} 環`} · {spell.name}{spell.level > 0 && !spell.prepared && '（未準備）'}</h3>
-    {spell.level > 0 && <p className={styles.meta}>準備狀態 <PrintMarks count={1} label={`${spell.name}準備狀態`} />　起始：{spell.prepared ? '已準備' : '未準備'}</p>}
+    <h3>{spell.level === 0 ? '戲法' : `${spell.level} 環`} · {spell.name}{spell.level > 0 && !prepared && '（未準備）'}</h3>
+    {spell.level > 0 && (spell.alwaysPrepared
+      ? <p className={styles.meta}>始終準備 · 不占職業已備名額</p>
+      : <p className={styles.meta}>準備狀態 <PrintMarks count={1} label={`${spell.name}準備狀態`} />　起始：{prepared ? '已準備' : '未準備'}</p>)}
     <p className={styles.meta}>{[spell.nameEn, spell.castingTime, spell.range, spell.concentration && '專注', spell.damage, spell.damageType].filter(Boolean).join(' · ')}</p>
     {spell.description && <p>{spell.description}</p>}
     {spell.upgrade && <p>升環／升級：{spell.upgrade}</p>}
+    {sourceFootnote && <p className={styles.meta}>來源：{sourceFootnote}</p>}
+    {spell.rulesSource && <p className={styles.meta}>規則來源：{spell.rulesSource.edition} · {spell.rulesSource.source}</p>}
   </PrintEntry>;
 }

@@ -1,34 +1,29 @@
+import { reconcileClericFeatures } from './cleric-features';
 import { effectiveAbility, equipmentStats } from './equipment-effects';
-import type { Character, CharacterFeature, ClassResource } from '../domain/character';
-import { deriveClassResources } from './class-resources';
+import type { Character, ClassResource } from '../domain/character';
+import { deriveClassResources, findClassResource } from './class-resources';
 export const isLifeCleric = (c:Character) => c.classNameEn==='Cleric' && !c.customSubclass && c.subclassEn==='Life Domain';
 export const blessedStrikeChoice = (c:Character) => c.progression?.selections['blessed-strikes']?.[0] ?? c.features.find(f=>f.progressionSource==='blessed-strikes')?.nameEn;
 export const sparkDice = (c:Character) => c.level>=18?4:c.level>=13?3:c.level>=7?2:1;
-export const channelResource = (c:Character) => c.resources.find(r=>!r.subclassFeatureKey&&(r.nameEn==='Channel Divinity'||r.name==='引導神力'));
-const feat=(name:string,nameEn:string,level:number,description:string,sub=false):CharacterFeature=>({name,nameEn,source:`${sub?'子職：生命領域':'職業：牧師'} Lv${level}`,description,isCustom:false});
-export function backfillCleric(c:Character):Character {
- if(c.classNameEn!=='Cleric')return c;
- let features=c.features.map(f=>!f.isCustom&&['Divine Intervention','Greater Divine Intervention'].includes(f.nameEn)?{...f,name:f.nameEn==='Divine Intervention'?'神聖介入':'高等神聖介入'}:!f.isCustom&&f.nameEn==='Blessed Strikes'?{...f,name:'祝福打擊',description:'7級選擇神聖打擊或強效施法，只套用所選的分支。'}:f);
- const choice=blessedStrikeChoice(c);
- let selectedFeature:CharacterFeature|undefined;
- if(c.level>=7&&['Divine Strike','Potent Spellcasting'].includes(choice??'')){
-  features=features.filter(f=>f.isCustom||!['Divine Strike','Potent Spellcasting'].includes(f.nameEn));
-  selectedFeature={...feat(choice==='Divine Strike'?'神聖打擊':'強效施法',choice!,7,choice==='Divine Strike'?`每回合一次武器攻擊命中時，額外造成 ${c.level>=14?2:1}d8 黯蝕或光輝傷害。`:`牧師戲法傷害加感知修正。${c.level>=14?'戲法造成傷害後，可給自己或60呎內另一生物等同兩倍感知修正的臨時生命值。':''}`),progressionSource:'blessed-strikes'};
- }
- if(isLifeCleric(c)){
-  features=features.filter(f=>f.isCustom||!(/子職業特性|Subclass [Ff]eature/.test(f.name+' '+f.nameEn)));
-  const life=[feat('生命門徒','Disciple of Life',3,'以法術位施放的法術在施放回合治療時，每個目標額外恢復 2＋法術位環數 HP。免費施放與引導神力不適用。',true),feat('保存生命','Preserve Life',3,'魔法動作消耗一次引導神力，把牧師等級×5 HP 分給30呎內的浴血生物（可含自己），每個目標最多恢復至最大 HP 的一半。',true),feat('祝福醫者','Blessed Healer',6,'以法術位施法治療其他生物後，自己恢復 2＋法術位環數 HP。',true),feat('至高治療','Supreme Healing',17,'法術或引導神力的治療骰直接取最高值；不影響傷害骰。',true)];
-  for(const f of life)if(c.level>=Number(f.source.match(/Lv(\d+)/)?.[1])&&!features.some(x=>x.nameEn===f.nameEn&&!x.isCustom))features.push(f);
- }
- if(selectedFeature)features.push(selectedFeature);
- const resources=[...c.resources];
- const channel=deriveClassResources('Cleric',c.level,c.abilityScores).find(r=>r.nameEn==='Channel Divinity');
- if(channel&&!channelResource(c))resources.push(channel);
- if(c.level>=10&&!resources.some(r=>r.nameEn==='Divine Intervention'))resources.push({name:'神聖介入',nameEn:'Divine Intervention',max:1,current:1,recovery:'long',display:'pips',dieFaces:0,unit:'次'});
- return {...c,features,resources};
+export const channelResource = (c:Character) => findClassResource(c, 'Channel Divinity');
+export const interventionResource = (c:Character) => findClassResource(c, 'Divine Intervention', '神聖介入');
+/** 重載、升級與修正等級共用；只撤銷內建授予，不碰玩家自創的資源。 */
+export function backfillCleric(c: Character): Character {
+ if (c.classNameEn !== 'Cleric') return c;
+ const features = reconcileClericFeatures(c, isLifeCleric(c));
+ const channel = deriveClassResources('Cleric', c.level, c.abilityScores).find(r => r.nameEn === 'Channel Divinity');
+ const oldChannel = channelResource(c);
+ const oldIntervention = interventionResource(c);
+ const nextChannel = channel ? { ...channel, current: oldChannel ? Math.min(channel.max, Math.max(0, oldChannel.current + channel.max - oldChannel.max)) : channel.max } : undefined;
+ const nextIntervention: ClassResource | undefined = c.level >= 10 ? { name: '神聖介入', nameEn: 'Divine Intervention', max: 1, current: (c.divineInterventionRests ?? 0) > 0 ? 0 : Math.min(1, Math.max(0, oldIntervention?.current ?? 1)), recovery: 'long', display: 'pips', dieFaces: 0, unit: '次' } : undefined;
+ // 只更新辨識出的那一池，其他同名手填資源與順序均保留。
+ const resources = c.resources.flatMap(r => r === oldChannel ? (nextChannel ? [nextChannel] : r.nameEn ? [] : [r]) : r === oldIntervention ? (nextIntervention ? [nextIntervention] : r.nameEn ? [] : [r]) : [r]);
+ if (!oldChannel && nextChannel) resources.push(nextChannel);
+ if (!oldIntervention && nextIntervention) resources.push(nextIntervention);
+ return { ...c, features, resources };
 }
 export function interventionAfterLongRest(c:Character,r:ClassResource):ClassResource {
- if(c.classNameEn==='Cleric'&&r.nameEn==='Divine Intervention'&&(c.divineInterventionRests??0)>1)return {...r,current:0};
+ if(c.classNameEn==='Cleric'&&r===interventionResource(c)&&(c.divineInterventionRests??0)>1)return {...r,current:0};
  return {...r,current:r.max};
 }
 export type ClericPower={id:string;name:string;description:string;resource?:string};
@@ -46,7 +41,7 @@ export function clericPowers(c:Character):ClericPower[]{
 export function spendClericPower(c:Character,id:string,wishRests?:number):Character {
  const power=clericPowers(c).find(p=>p.id===id);
  if(!power?.resource)throw Error('目前沒有此能力。');
- const r=power.resource==='Channel Divinity'?channelResource(c):c.resources.find(r=>r.nameEn===power.resource);
+ const r=power.resource==='Channel Divinity'?channelResource(c):interventionResource(c);
  if(!r||r.current<1||(id==='intervention'&&(c.divineInterventionRests??0)>0))throw Error('能力次數不足或仍在等待長休恢復。');
  if(wishRests!==undefined&&(id!=='intervention'||c.level<20||!Number.isInteger(wishRests)||wishRests<2||wishRests>8))throw Error('祈願術需要20級，請輸入2d4的合計（2–8）。');
  return {...c,resources:c.resources.map(x=>x===r?{...x,current:x.current-1}:x),...(id==='intervention'?{divineInterventionRests:wishRests??0}:{})};

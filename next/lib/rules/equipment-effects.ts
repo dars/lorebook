@@ -10,7 +10,7 @@ export type EquipmentAbilityKey = typeof EQUIPMENT_ABILITIES[number][0];
 
 /** 舊物品保留穿戴與效果；繩索、口糧等普通物品不因此多出裝備按鈕。 */
 export const canEquip = (item: Equipment) => item.itemType !== 'consumable' &&
-  (item.equippable ?? (item.itemType === 'weapon' || item.itemType === 'armor' || item.equipped || !!item.effects?.length));
+  (item.equippable ?? (item.itemType === 'weapon' || item.itemType === 'armor' || item.equipped || !!item.effects?.length || !!item.resources?.length));
 export const equipmentEffectActive = (item: Equipment) =>
   canEquip(item) && item.quantity > 0 && item.equipped && (!item.requiresAttunement || item.attuned);
 
@@ -71,13 +71,29 @@ export function equipmentStats(c: Character) {
     initiative: c.initiative + delta('dex'),
     passivePerception: c.passivePerception + delta('wis') + featSkillBonus(c, '感知', 'Perception'),
     spellAttack: c.spellAttack + castingDelta + equipmentAttackBonus(c, 'spell'),
-    spellDc: c.spellDc > 0 ? c.spellDc + castingDelta : c.spellDc,
+    spellDc: c.spellDc > 0 ? c.spellDc + castingDelta + equipmentSpellDcBonus(c) : c.spellDc,
     maxHp: Math.max(1, c.maxHp + delta('con') * c.level),
   };
 }
 
 export function equipmentAcBonus(c: Character) {
   return activeEffectItems(c).flatMap(item => item.effects).reduce((sum, effect) => sum + (effect.kind === 'acBonus' ? effect.value : 0), 0);
+}
+
+export function equipmentSpellDcBonus(c: Pick<Character, 'equipment'>) {
+  return activeEffectItems(c).flatMap(item => item.effects).reduce((sum, effect) => sum + (effect.kind === 'spellDcBonus' ? effect.value : 0), 0);
+}
+
+/** 豁免加值獨立於屬性修正，避免同時加到技能、命中或傷害。 */
+export function equipmentSaveBonus(c: Pick<Character, 'equipment'>, key: EquipmentAbilityKey) {
+  return activeEffectItems(c).flatMap(item => item.effects).reduce((sum, effect) => sum + (
+    effect.kind === 'saveBonus' && (effect.ability === 'all' || effect.ability === key) ? effect.value : 0
+  ), 0);
+}
+
+export function effectiveSavingThrow(c: Character, key: EquipmentAbilityKey) {
+  const ability = effectiveAbility(c, key);
+  return ability.modifier + (ability.proficientSave ? c.proficiencyBonus : 0) + equipmentSaveBonus(c, key);
 }
 
 export const EQUIPMENT_ATTACK_SCOPES = {
@@ -116,6 +132,8 @@ export function equipmentEffectLabel(effect: EquipmentEffect): string {
     case 'abilityBonus': return `${ability} +${effect.value}${effect.max ? `（上限 ${effect.max}）` : ''}`;
     case 'attackBonus': return `${EQUIPMENT_ATTACK_SCOPES[effect.scope]}命中 +${effect.value}`;
     case 'acBonus': return `AC +${effect.value}`;
+    case 'saveBonus': return `${effect.ability === 'all' ? '所有' : ability}豁免 +${effect.value}`;
+    case 'spellDcBonus': return `法術豁免 DC +${effect.value}`;
     case 'weaponBonus': return `此武器命中 +${effect.attack}／傷害 +${effect.damage}`;
   }
 }

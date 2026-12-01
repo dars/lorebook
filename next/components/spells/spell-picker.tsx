@@ -102,7 +102,7 @@ function SelectionRow({ spell, checked, onToggle }: { spell: Spell; checked: boo
   return <div className={`rounded-card border ${checked ? 'border-gold bg-gold/10' : 'border-border-2 bg-surface-0'}`}>
     <div className="flex items-center gap-1 p-2">
       <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 px-1">
-        <input type="checkbox" className="size-5 shrink-0 accent-gold" checked={checked} disabled={!!spell.progressionSource} onChange={onToggle} />
+        <input type="checkbox" className="size-5 shrink-0 accent-gold" checked={checked} disabled={!!spell.progressionSource || !!spell.subclassGrantBase} onChange={onToggle} />
         <span className="min-w-0"><span className="block break-words text-body font-semibold text-text-primary">{spell.name}</span><span className="block break-words text-small text-text-secondary">{[spell.nameEn, spell.level ? `${spell.level} 環` : '戲法', spell.homebrewId ? '自創' : '', spell.range].filter(Boolean).join(' · ')}</span></span>
       </label>
       <button type="button" aria-label={`${spell.name}的說明`} aria-expanded={details} onClick={() => setDetails(!details)} className="min-h-11 shrink-0 px-2 text-small text-gold">說明 {details ? '▴' : '▾'}</button>

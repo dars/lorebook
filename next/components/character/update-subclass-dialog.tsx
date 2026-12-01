@@ -63,7 +63,7 @@ function UpdateDialog({ c, onClose, onApplied }: { c: Character; onClose: () => 
         {target.id !== c.customSubclass?.id && <p className="text-gold">你選了另一份收藏，確認後會替換目前的子職副本。</p>}
         {unchanged && <p role="status">角色已使用這份收藏的最新內容。</p>}
         <div className="grid gap-3 sm:grid-cols-2"><Snapshot title="目前角色" value={c.customSubclass!} level={c.level} /><Snapshot title="更新後" value={target} level={c.level} /></div>
-        {preview && <div><h3 className="mb-2 font-semibold text-gold">資源變更預覽（剩餘／上限）</h3><div className="grid gap-3 sm:grid-cols-2"><Resources c={c} label="更新前" /><Resources c={preview} label="更新後" /></div><p className="mt-2 text-small">新版移除的獨立資源會一併移除。若正在跑團，新設資源已經使用過，請套用後在「行動 → 資源」調整剩餘次數。</p></div>}
+        {preview && <div><h3 className="mb-2 font-semibold text-gold">資源變更預覽（剩餘／上限）</h3><div className="grid gap-3 sm:grid-cols-2"><Resources c={c} label="更新前" /><Resources c={preview} label="更新後" /></div><p className="mt-2 text-small">新版移除的獨立資源會一併移除。若正在跑團，新設資源已經使用過，請套用後在「行動 → 資源」調整剩餘次數。</p><p className="mt-2 text-small">更新後始終準備法術：{preview.spells.filter(s => s.alwaysPrepared).map(s => s.name).join('、') || '無'}。其他來源與手動法術會保留。</p></div>}
       </>}
       {(issue || error) && <p role="alert" className="text-danger">{error || issue}</p>}
     </div>

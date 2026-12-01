@@ -7,6 +7,7 @@ import {backfillRogue} from './rogue';
 import {backfillMonk} from './monk';
 import {backfillDruid} from './druid';
 import { backfillCleric } from './cleric';
+import { syncSubclassSpells } from './subclass-spells';
 import { backfillBard } from './bard';
 import { backfillBarbarian } from './barbarian';
 import { backfillWizard } from './wizard';
@@ -125,13 +126,13 @@ export function applySubclassPick(
     customSubclass?: Character['customSubclass'];
   },
 ): Character {
-  return syncSubclassResources({
+  return syncSubclassSpells(backfillCleric(syncSubclassResources({
     ...c,
     subclass: choices.subclass,
     subclassEn: choices.subclassEn ?? '',
     features: [...c.features, ...(choices.features ?? [])],
-    customSubclass: choices.customSubclass ?? c.customSubclass,
-  });
+    customSubclass: choices.customSubclass === undefined ? c.customSubclass : choices.customSubclass,
+  })));
 }
 
 /**
@@ -250,7 +251,7 @@ export function applyLevelUp(
     spellSlots: caster ? spellSlots : c.spellSlots,
     subclass: choices.subclass ?? c.subclass,
     subclassEn: choices.subclassEn ?? c.subclassEn,
-    customSubclass: choices.customSubclass ?? c.customSubclass,
+    customSubclass: choices.customSubclass === undefined ? c.customSubclass : choices.customSubclass,
     features: [
       ...c.features,
       ...(choices.features ?? []),
@@ -260,7 +261,7 @@ export function applyLevelUp(
     spells: [...c.spells, ...(choices.spells ?? [])],
     resources: syncClassResources(c.resources, c.classNameEn, target, newScores),
   };
-  return reconcileEquipmentHp(c, syncCustomClass(syncSubclassResources(backfillWarlock(backfillSorcerer(backfillRanger(backfillRogue(backfillMonk(backfillDruid(backfillCleric(backfillBard(backfillBarbarian(backfillWizard(c.progression ? recalculateChoiceSkills(result) : result)))))))))))));
+  return syncSubclassSpells(reconcileEquipmentHp(c, syncCustomClass(syncSubclassResources(backfillWarlock(backfillSorcerer(backfillRanger(backfillRogue(backfillMonk(backfillDruid(backfillCleric(backfillBard(backfillBarbarian(backfillWizard(c.progression ? recalculateChoiceSkills(result) : result))))))))))))));
 }
 
 /**
@@ -284,7 +285,8 @@ export function syncClassResources(
   const pb = proficiencyBonusFor(level);
 
   for (const e of existing) {
-    const d = derived.find((x) => x.nameEn === e.nameEn);
+    const d = !e.subclassFeatureKey && !e.progressionSource && !matched.has(e.nameEn)
+      ? derived.find((x) => x.nameEn === e.nameEn) : undefined;
     if (!d) {
       if (e.scaling === 'proficiency' && e.max !== pb) {
         // 與職業資源同樣的差額入帳：升級不是休息，已經用掉的不會回來。

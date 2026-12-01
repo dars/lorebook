@@ -17,6 +17,7 @@ import { repairFeatDescriptions } from '@/lib/rules/repair-feat-descriptions';
 import { backfillFighterFeatures } from '@/lib/rules/fighter-features';
 import { backfillIndomitable } from '@/lib/rules/class-resources';
 import { z } from 'zod';
+import { syncSubclassSpells } from '@/lib/rules/subclass-spells';
 import { SubclassFeature } from '@/lib/subclasses/types';
 import { syncSubclassResources } from '@/lib/rules/subclass-resources';
 
@@ -103,9 +104,19 @@ export const EquipmentEffect = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('abilityBonus'), ability: EquipmentAbility, value: z.number().int().min(1).max(10), max: z.number().int().min(1).max(30).optional() }),
   z.object({ kind: z.literal('attackBonus'), value: z.number().int().min(1).max(10), scope: EquipmentAttackScope.default('weapon') }),
   z.object({ kind: z.literal('acBonus'), value: z.number().int().min(1).max(10) }),
+  z.object({ kind: z.literal('saveBonus'), value: z.number().int().min(1).max(10), ability: z.union([EquipmentAbility, z.literal('all')]).default('all') }),
+  z.object({ kind: z.literal('spellDcBonus'), value: z.number().int().min(1).max(10) }),
   z.object({ kind: z.literal('weaponBonus'), attack: z.number().int().min(0).max(10), damage: z.number().int().min(0).max(10) }),
 ]);
 export type EquipmentEffect = z.infer<typeof EquipmentEffect>;
+
+export const EquipmentResource = z.object({
+  name: z.string().trim().min(1).max(80),
+  current: z.number().int().min(0),
+  max: z.number().int().min(1).max(1000),
+  recovery: z.enum(['long', 'manual']).default('long'),
+}).refine(resource => resource.current <= resource.max, { message: '剩餘次數不能超過上限', path: ['current'] });
+export type EquipmentResource = z.infer<typeof EquipmentResource>;
 
 export const Equipment = z.object({
   name: z.string(),
@@ -119,6 +130,8 @@ export const Equipment = z.object({
   requiresAttunement: z.boolean().default(false),
   attuned: z.boolean().default(false),
   effects: z.array(EquipmentEffect).max(12).default([]),
+  /** 裝備自己的次數，不併入職業資源；卸下仍保留已花用的次數。 */
+  resources: z.array(EquipmentResource).max(12).optional(),
   itemType: ItemType.default('gear'),
   source: ItemSource.default('custom'),
   quantity: z.number().int().default(1),
@@ -158,6 +171,10 @@ export const Personality = z.object({
 export const CharacterFeature = z.object({
   homebrewFeat: CustomFeat.optional(),
   progressionSource: z.string().optional(),
+  /** 自創子職快照的 id／原始特性索引；只有帶鍵的文字授予可自動撤回。 */
+  subclassFeatureKey: z.string().optional(),
+  /** 自創職業授予的穩定來源；無鍵的舊手填內容不得按顯示標籤刪除。 */
+  customClassFeatureKey: z.string().optional(),
   name: z.string(),
   nameEn: z.string().default(''),
   source: z.string().default(''),
@@ -394,5 +411,5 @@ export const hitDiceRemaining = (c: Character) =>
 /** 解析雲端／快取的角色 JSON。失敗時拋出，由呼叫端決定如何呈現。 */
 export function parseCharacter(json: unknown): Character {
   const character = Character.parse(json);
-  return reconcileEquipmentHp(character, syncSubclassResources(backfillWarlock(backfillSorcerer(backfillRanger(backfillRogue(backfillMonk(backfillDruid(backfillCleric(backfillBard(backfillBarbarian(backfillWizard(backfillPaladin(repairFeatDescriptions(backfillFighterFeatures(backfillIndomitable(character))))))))))))))));
+  return syncSubclassSpells(reconcileEquipmentHp(character, syncSubclassResources(backfillWarlock(backfillSorcerer(backfillRanger(backfillRogue(backfillMonk(backfillDruid(backfillCleric(backfillBard(backfillBarbarian(backfillWizard(backfillPaladin(repairFeatDescriptions(backfillFighterFeatures(backfillIndomitable(character)))))))))))))))));
 }

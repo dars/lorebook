@@ -60,7 +60,7 @@ export function SpellCard({
       value={hasDamage ? damage : null}
       valueClass={hasDamage ? damageClass(spell.damageType) : 'text-gold-dim'}
       description={[spell.homebrewId ? `施法：${spell.castingTime}${spell.concentration ? ' · 需要專注' : ''}` : '', rangerMark&&character!.level>=20?spell.description.replaceAll('1d6','1d10'):spell.description, lifeBonus?`生命門徒：使用 ${spell.level} 環法術位時，每個目標在施放回合額外恢復 ${lifeBonus} HP（加在基本治療量之外）。升環時為 2＋實際法術位環數；免費施放不適用。`:''].filter(Boolean).join('\n\n') || null}
-      footnote={[spell.alwaysPrepared ? '始終準備 · 不占職業已備名額' : '', spell.castingSources?.length ? spell.castingSources.map(s=>`${s.title}${s.ability?` · ${s.ability}`:''}${s.free==='atWill'?' · 最低環無限施放':s.free?` · ${s.free==='short'?'短休或長休':'長休'}恢復一次免費施放`:''}`).join('；') : spell.spellAbility ? `施法屬性：${spell.spellAbility}` : '', spell.upgrade].filter(Boolean).join(' · ') || null}
+      footnote={[spell.alwaysPrepared ? '始終準備 · 不占職業已備名額' : '', spell.castingSources?.length ? spell.castingSources.map(s=>`${s.title}${s.ability?` · ${s.ability}`:''}${s.free==='atWill'?' · 最低環無限施放':s.free?` · ${s.free==='short'?'短休或長休':'長休'}恢復一次免費施放`:''}`).join('；') : spell.spellAbility ? `施法屬性：${spell.spellAbility}` : '', spell.rulesSource ? `${spell.rulesSource.edition} · ${spell.rulesSource.source}` : '', spell.upgrade].filter(Boolean).join(' · ') || null}
       emphasizeBadge={emphasize}
     />
     {interactive&&rangerMark&&<div className="px-3 pb-2"><RangerPowers c={character!} kind="mark"/></div>}

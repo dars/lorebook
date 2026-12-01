@@ -20,6 +20,7 @@ import {
  */
 export function spellFromCatalog(s: CatalogSpell): Spell {
   return {
+    rulesSource: { edition: '2024', source: 'XPHB / SRD 5.2', catalogId: s.id },
     name: s.name,
     nameEn: s.eng_name ?? '',
     level: s.level,

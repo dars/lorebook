@@ -21,6 +21,8 @@ const defaults = (kind: EquipmentEffect['kind']): EquipmentEffect => {
     case 'abilityBonus': return { kind, ability: 'str', value: 2, max: 20 };
     case 'attackBonus': return { kind, value: 1, scope: 'weapon' };
     case 'acBonus': return { kind, value: 1 };
+    case 'saveBonus': return { kind, value: 1, ability: 'all' };
+    case 'spellDcBonus': return { kind, value: 1 };
     case 'weaponBonus': return { kind, attack: 1, damage: 1 };
   }
 };
@@ -42,6 +44,8 @@ export function ItemEffectFields({ effects, weapon, onChange }: {
             <option value="abilityFloor">能力值下限（至少為）</option>
             <option value="abilityBonus">能力值加值</option>
             <option value="acBonus">AC 加值</option>
+            <option value="saveBonus">豁免加值</option>
+            <option value="spellDcBonus">法術豁免 DC 加值</option>
             <option value="attackBonus">命中加值（不增加傷害）</option>
             {weapon && <option value="weaponBonus">此武器命中／傷害加值</option>}
           </EffectSelect>
@@ -49,7 +53,11 @@ export function ItemEffectFields({ effects, weapon, onChange }: {
         </div>
         <div className="mt-3 grid grid-cols-2 items-start gap-2">
           {'ability' in effect && <label className="text-small text-text-secondary">能力
-            <EffectSelect aria-label={`效果 ${i + 1} 能力`} value={effect.ability} className="mt-1" onChange={e => update(i, { ...effect, ability: e.target.value as typeof effect.ability })}>
+            <EffectSelect aria-label={`效果 ${i + 1} 能力`} value={effect.ability} className="mt-1" onChange={e => {
+              if (effect.kind === 'saveBonus') update(i, { ...effect, ability: e.target.value as typeof effect.ability });
+              else update(i, { ...effect, ability: e.target.value as typeof effect.ability });
+            }}>
+              {effect.kind === 'saveBonus' && <option value="all">所有豁免</option>}
               {EQUIPMENT_ABILITIES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </EffectSelect>
           </label>}

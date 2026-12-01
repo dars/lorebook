@@ -1,4 +1,5 @@
 import { syncSubclassResources } from '@/lib/rules/subclass-resources';
+import { stripSubclassSpells, syncSubclassSpells } from '../subclass-spells';
 import { applyBackgroundEquipment, backgroundEquipmentIssue } from './background-equipment';
 import { choiceFeats } from '@/lib/feats/choices';
 import { featChoiceId } from '@/lib/feats/types';
@@ -185,6 +186,7 @@ export function validateChoices(c: Character, selections: Selections, catalog: C
     return issues;
 }
 export function applyChoices(c: Character, selections: Selections, catalog: ChoiceCatalog, context: ChoiceContext, requireComplete = true): Character {
+    c = stripSubclassSpells(c);
     selections = normalizePreparedSelections(c, selections, catalog.spells);
     const issues = validateChoices(c, selections, catalog, context, requireComplete);
     if (issues.length)
@@ -224,6 +226,8 @@ export function applyChoices(c: Character, selections: Selections, catalog: Choi
             if (g.kind === 'spell' || g.kind === 'book') {
                 const s = catalog.spells.find(s => s.id === id)!;
                 const snapshot = { ...spellFromChoice(s), ...oldSpell(s), progressionSource: g.id, spellAbility: g.ability, alwaysPrepared: g.always, castingSources: g.kind === 'book' ? undefined : [{ source: g.id, title: g.title, ability: g.ability, free: g.unlimited ? 'atWill' as const : g.recovery }], prepared: g.kind !== 'book' };
+                // 收藏候選可能取自子職已授予的角色快照；新來源必須取得獨立所有權。
+                delete snapshot.subclassGrantBase;
                 if (g.kind === 'book')
                     book.push(snapshot);
                 else
@@ -250,7 +254,7 @@ export function applyChoices(c: Character, selections: Selections, catalog: Choi
         const s = catalog.spells.find(s => !s.homebrew && sameSpellName(s.eng_name ?? '', name));
         if (!s)
             continue;
-        generatedSpells.push({ ...spellFromCatalog(s), progressionSource: 'automatic', spellAbility: c.spellcastingAbility, alwaysPrepared: true });
+        generatedSpells.push({ ...spellFromCatalog(s), progressionSource: 'automatic', spellAbility: c.spellcastingAbility, alwaysPrepared: true, castingSources: [{ source: 'automatic', title: c.subclass || c.className, ability: c.spellcastingAbility }] });
     }
     if (c.classNameEn === 'Rogue')
         languages.add('Thieves’ Cant');
@@ -311,7 +315,7 @@ export function applyChoices(c: Character, selections: Selections, catalog: Choi
         }
     const hpDelta = (abilityScores.con.modifier - c.abilityScores.con.modifier) * c.level;
     const ability = (c.spellcastingAbility === 'INT' ? 'int_' : c.spellcastingAbility.toLowerCase()) as keyof Character['abilityScores'];
-    return reconcileEquipmentHp(c, syncSubclassResources(backfillWarlock(backfillSorcerer(backfillRanger(backfillRogue(backfillMonk(backfillDruid(backfillCleric(backfillBard(backfillBarbarian(recalculateChoiceSkills({ ...result, abilityScores, maxHp: result.maxHp + hpDelta, currentHp: result.currentHp + hpDelta, spellAttack: abilityScores[ability] ? c.proficiencyBonus + abilityScores[ability].modifier : result.spellAttack, spellDc: abilityScores[ability] ? 8 + c.proficiencyBonus + abilityScores[ability].modifier : result.spellDc }))))))))))));
+    return syncSubclassSpells(reconcileEquipmentHp(c, syncSubclassResources(backfillWarlock(backfillSorcerer(backfillRanger(backfillRogue(backfillMonk(backfillDruid(backfillCleric(backfillBard(backfillBarbarian(recalculateChoiceSkills({ ...result, abilityScores, maxHp: result.maxHp + hpDelta, currentHp: result.currentHp + hpDelta, spellAttack: abilityScores[ability] ? c.proficiencyBonus + abilityScores[ability].modifier : result.spellAttack, spellDc: abilityScores[ability] ? 8 + c.proficiencyBonus + abilityScores[ability].modifier : result.spellDc })))))))))))));
 }
 /** 集中重算，升級增加 PB／能力值後亦須使用，否則專精會悄悄退回普通熟練。 */
 export function recalculateChoiceSkills(c: Character): Character {

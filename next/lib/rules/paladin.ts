@@ -1,6 +1,6 @@
 import { effectiveAbility, equipmentStats } from './equipment-effects';
 import type { Character, ClassResource } from '@/lib/domain/character';
-import { deriveClassResources } from './class-resources';
+import { deriveClassResources, findClassResource } from './class-resources';
 
 export const PALADIN_NAMES: Record<string, string> = {
   'Aura Expansion': '靈光擴展', 'Abjure Foes': '斥退敵人', 'Radiant Strikes': '光輝打擊',
@@ -49,9 +49,9 @@ export function restoreNimbus(c:Character):Character {
 }
 export function shortRestResource(c:Character,r:ClassResource):ClassResource {
   // 自訂子職即使與職業資源同名，也依作者設定回復，不套用職業的特殊短休規則。
-  if(r.subclassFeatureKey)return r.recovery==='short'?{...r,current:r.max}:r;
+  if(r.subclassFeatureKey || r.progressionSource)return r.recovery==='short'?{...r,current:r.max}:r;
   if(c.classNameEn==='Barbarian'&&(r.nameEn==='Rage'||r.name==='狂暴'))return {...r,current:Math.min(r.max,r.current+1)};
-  const one = (c.classNameEn==='Druid'&&(r.nameEn==='Wild Shape'||r.name==='荒野變身')) || (['Paladin','Cleric'].includes(c.classNameEn)&&(r.nameEn==='Channel Divinity'||r.name==='引導神力')) || (c.classNameEn==='Fighter'&&r.nameEn==='Second Wind');
+  const one = (c.classNameEn==='Druid'&&(r.nameEn==='Wild Shape'||r.name==='荒野變身')) || (['Paladin','Cleric'].includes(c.classNameEn)&&r===findClassResource(c,'Channel Divinity')) || (c.classNameEn==='Fighter'&&r.nameEn==='Second Wind');
   if(one)return {...r,current:Math.min(r.max,r.current+1)};
   return r.recovery==='short'?{...r,current:r.max}:r;
 }

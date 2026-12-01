@@ -9,8 +9,8 @@ import type { AbilityScores, ClassResource, Character } from '@/lib/domain/chara
  * 休息才觸發的機制（奧術回復、生命骰）、子職資源、魔法物品充能不在此處。
  * 契術師魔能位沿用 spellSlots 呈現，不入資源表。
  *
- * 恢復時機採簡化：規則書「短休回 1／長休全回」一律標短休；吟遊激勵 5 級
- * （激勵泉湧）起改標短休，細則由玩家自行裁量。
+ * recovery 標記可恢復的休息類型；「短休回 1／長休全回」的數量由
+ * shortRestResource 結算，不能把所有 short 資源都直接回滿。
  */
 
 type Formula =
@@ -209,6 +209,14 @@ export function deriveClassResources(
   return CLASS_RESOURCE_RULES.filter(
     (r) => r.classEn === classEn && level >= (r.fromLevel ?? 1),
   ).map((r) => build(r, level, scores));
+}
+
+/** 舊存檔可能只有中文名稱；有來源鍵的同名資源不能冒充職業資源。 */
+export function findClassResource(c: Character, nameEn: string, legacyName?: string): ClassResource | undefined {
+  const name = legacyName ?? CLASS_RESOURCE_RULES.find(r => r.classEn === c.classNameEn && r.nameEn === nameEn)?.name;
+  const candidates = c.resources.filter(r => !r.subclassFeatureKey && !r.progressionSource);
+  return candidates.find(r => r.nameEn === nameEn)
+    ?? candidates.find(r => !r.nameEn && name !== undefined && r.name === name);
 }
 
 /** 舊版漏建的資源只補缺項，不重設玩家已消耗的次數或其他自訂資源。 */

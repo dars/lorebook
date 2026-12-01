@@ -1,6 +1,10 @@
 import { z } from 'zod';
 export const SpellCastKind = z.enum(['action', 'bonus', 'reaction', 'other']);
 export const Spell = z.object({
+  /** 內容版本與授予來源分開；舊快照缺少時不猜測版本。 */
+  rulesSource: z.object({ edition: z.string(), source: z.string(), catalogId: z.string().optional() }).optional(),
+  /** 子職授予是可撤回的覆層，保存原本的手動／其他來源準備狀態。 */
+  subclassGrantBase: z.object({ created: z.boolean(), prepared: z.boolean(), alwaysPrepared: z.boolean().optional(), spellAbility: z.string().optional() }).optional(),
   spellAbility: z.string().optional(),
   castingSources: z.array(z.object({source:z.string(),title:z.string(),ability:z.string().optional(),free:z.enum(['atWill','short','long']).optional()})).optional(),
   alwaysPrepared: z.boolean().optional(),

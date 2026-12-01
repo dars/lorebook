@@ -12,7 +12,7 @@ function character() {
   const c = syncSubclassResources(Character.parse({ id: 'adrian', name: '測試', classNameEn: 'Cleric', level: 5, currentHp: 21, maxHp: 40,
     spellcastingAbility: 'WIS', abilityScores: Object.fromEntries(['str','dex','con','int_','wis','cha'].map(k=>[k,{score:k==='wis'?18:10,modifier:k==='wis'?4:0}])), customSubclass: snapshot(), subclass: '光之領域',
     resources: [{name:'引導神力',nameEn:'Channel Divinity',max:2,current:1,recovery:'long',display:'pips',dieFaces:0,unit:''}],
-    features: [{ name: '曙光', source: '子職：光之領域', description: '舊說明' }, { name: '其他', source: '自訂', description: '保留' }],
+    features: [{ name: '曙光', source: '子職：光之領域', description: '舊說明', isCustom: true, subclassFeatureKey: 'light/0' }, { name: '其他', source: '自訂', description: '保留' }],
   }));
   c.resources.find(r => r.subclassFeatureKey)!.current = 1;
   return c;

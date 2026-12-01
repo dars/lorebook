@@ -140,6 +140,12 @@ describe('組裝角色', () => {
     expect(c.spellSlots).toEqual([{ level: 1, total: 2, used: 0 }]);
   });
 
+  it('牧師建角即取得施法與神聖職責，尚未選擇的兩個職責不提前授予', () => {
+    const c = buildCharacter(input, 'cleric');
+    expect(c.features.filter(f => f.source === '職業：牧師 Lv1').map(f => f.nameEn)).toEqual(['Spellcasting', 'Divine Order']);
+    expect(c.features.some(f => ['Protector', 'Thaumaturge'].includes(f.nameEn))).toBe(false);
+  });
+
   it('熟練技能＝職業選的 ∪ 種族選的 ∪ 背景固定的', () => {
     const c = buildCharacter(input, 'x');
     const prof = c.skills.filter((s) => s.proficient).map((s) => s.name).sort();

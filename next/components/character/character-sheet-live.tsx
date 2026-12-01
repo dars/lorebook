@@ -114,6 +114,7 @@ export function CharacterSheetLive({
           onEditCurrency: () => setEditor('coin'),
           onAddItem: () => setEditor('items'),
           onToggleEquipped: characterActions.toggleEquipped,
+          onAdjustEquipmentResource: characterActions.adjustEquipmentResource,
           onUseConsumable: characterActions.useConsumable,
           onAddCustomItem: () => {
             setEditingItem(null);

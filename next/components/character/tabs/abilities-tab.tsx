@@ -1,4 +1,4 @@
-import { equipmentStats, abilityEquipmentSources } from '@/lib/rules/equipment-effects';
+import { equipmentStats, abilityEquipmentSources, effectiveSavingThrow } from '@/lib/rules/equipment-effects';
 import { CollapsibleSection } from '@/components/ui/collapsible-section';
 import { ParchmentCard } from '@/components/ui/decorations';
 import type { AbilityScore, Character } from '@/lib/domain/character';
@@ -77,7 +77,7 @@ export function AbilitiesTab({ c }: { c: Character }) {
           {ORDER.map(([key, cn, en]) => {
             const s = scoreOf(key);
             const prof = s.proficientSave;
-            const total = s.modifier + (prof ? c.proficiencyBonus : 0);
+            const total = effectiveSavingThrow(c, key);
             return (
               <div
                 key={en}

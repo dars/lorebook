@@ -8,6 +8,7 @@ import { ftFlattenEntries } from '@/lib/catalog/fivetools';
 import { featAbilityOptions, featPrereqUnmet } from '../feats';
 import { startingOptions, STARTING } from './equipment';
 import { automaticSpellNames, sameSpellName } from './granted-spells';
+import { subclassSpellGrants } from '../subclass-spells';
 import type { CatalogItem, CatalogSpell, CatalogFeat } from '@/lib/catalog/types';
 import type { Character } from '@/lib/domain/character';
 import { CLASSES, SKILLS } from '@/lib/creation/data';
@@ -303,6 +304,9 @@ export function choiceGroups(c: Character, catalog: ChoiceCatalog, selected: Sel
         if ((other || known) && !c.progression?.selections[discoveries.id]?.includes(o.id)) o.disabledReason = '已由其他來源學會此法術，請選另一個';
     }
     const alwaysIds = new Set(groups.filter(g => g.kind === 'spell' && g.always).flatMap(g => values(g.id)));
+    for (const grant of subclassSpellGrants(c)) {
+        for (const spell of catalog.spells) if (matchesChoiceSpell(grant.spell, spell)) alwaysIds.add(spell.id);
+    }
     const automatic = automaticSpellNames(c, selected);
     const basePrepared = groups.find(g => g.id === 'prepared');
     if (basePrepared && (automatic.length || [...alwaysIds].some(id=>catalog.spells.some(s=>s.id===id&&s.level>0)))) {
