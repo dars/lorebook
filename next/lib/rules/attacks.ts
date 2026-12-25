@@ -1,3 +1,5 @@
+import { blessedStrikeChoice } from './cleric';
+import { divineStrikeDice } from './cleric-features';
 import { featWeaponBonus } from '@/lib/feats/effects';
 import { canEquip, effectiveAbility, equipmentWeaponBonus, equipmentAttackBonus } from './equipment-effects';
 import {hasInvocation,pactAttacks} from './warlock';
@@ -23,6 +25,7 @@ export type AttackEntry = {
   /** 武器屬性標籤（thrown/versatile…），展開卡片時顯示。 */
   properties: string[];
   sneakAttack?: string;
+  divineStrike?: string;
   mastery?: string;
 };
 
@@ -101,6 +104,12 @@ export function attackEntries(c: Character): AttackEntry[] {
     properties: [],
   });
 
+  // 同一回合可能有多次命中，條件加骰不能併入每次攻擊的基本傷害。
+  if (c.classNameEn === 'Cleric' && !c.customClass && c.level >= 7 && blessedStrikeChoice(c) === 'Divine Strike') {
+    for (const entry of entries) {
+      if (!entry.unarmed && entry.damage) entry.divineStrike = divineStrikeDice(c.level);
+    }
+  }
   return entries;
 }
 

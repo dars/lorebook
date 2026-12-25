@@ -1,5 +1,7 @@
 import type { Character, CharacterFeature } from '../domain/character';
 
+export const divineStrikeDice = (level: number) => level >= 14 ? '2d8' : '1d8';
+
 const feature = (level: number, name: string, nameEn: string, description: string, life = false): CharacterFeature => ({
   name, nameEn, description, source: `${life ? '子職：生命領域' : '職業：牧師'} Lv${level}`, isCustom: false,
 });
@@ -67,7 +69,7 @@ export function reconcileClericFeatures(c: Character, life: boolean): CharacterF
     const descriptions: Record<string, [string, string]> = {
       Protector: ['守護者', '取得軍用武器熟練與重甲訓練。'],
       Thaumaturge: ['奇術師', '額外學會1個牧師戲法；智力（奧秘、宗教）檢定加感知修正（至少＋1）。'],
-      'Divine Strike': ['神聖打擊', `自己的每回合一次武器攻擊命中時，額外造成 ${c.level >= 14 ? 2 : 1}d8 黯蝕或光輝傷害。`],
+      'Divine Strike': ['神聖打擊', `自己的每回合一次武器攻擊命中時，額外造成 ${divineStrikeDice(c.level)} 黯蝕或光輝傷害。`],
       'Potent Spellcasting': ['強效施法', `牧師戲法傷害加感知修正。${c.level >= 14 ? '戲法造成傷害後，可給自己或60呎內另一生物等同兩倍感知修正的臨時生命值。' : ''}`],
     };
     const [name, description] = descriptions[selected!];

@@ -1,6 +1,7 @@
 import {describe,it,expect,afterEach} from 'vitest';
 import {Character,Spell,parseCharacter} from '../domain/character';
-import {backfillWarlock,warlockAction,warlockDamage,conjurePact,invocationSpell,fiendResistance,pactAttacks,recoverPact} from './warlock';
+import {backfillWarlock,warlockAction,conjurePact,invocationSpell,fiendResistance,pactAttacks,recoverPact} from './warlock';
+import {cantripDisplay} from './cantrip-damage';
 import {attackEntries} from './attacks';
 import {characterActions,useCharacterStore} from '../state/character-store';
 import {spellSlotTotalsFor} from './level-tables';
@@ -14,8 +15,20 @@ describe('邪術師 SRD 5.2.1',()=>{
  it.each([1,2,11,20])('%i級短休回滿契約位，其他免費次數不回復',(lv)=>{let c=warlock(lv);if(lv>=2)c=warlockAction(c,'cunning');if(lv>=6)c=warlockAction(c,'luck');c={...c,spellSlots:c.spellSlots.map(s=>({...s,used:s.total})),resources:[...c.resources,{name:'祕法奧秘',nameEn:'Arcanum',max:1,current:0,recovery:'long',display:'pips',dieFaces:0,unit:'次'}]};useCharacterStore.getState().load(c);characterActions.shortRest();const next=useCharacterStore.getState().character!;expect(next.spellSlots[0].used).toBe(0);expect(next.resources.find(r=>r.nameEn==='Arcanum')?.current).toBe(0);if(lv>=2)expect(next.resources.find(r=>r.nameEn==='Magical Cunning')?.current).toBe(0);expect(next.maxHp).toBe(c.maxHp);expect(next.proficiencyBonus).toBe(c.proficiencyBonus);});
  it('魔法機巧向上取半，20級回滿，長休才恢復使用次數',()=>{expect(warlockAction(warlock(11),'cunning').spellSlots[0].used).toBe(1);const c=warlockAction(warlock(),'cunning');expect(c.spellSlots[0].used).toBe(0);expect(()=>warlockAction({...c,spellSlots:[{level:5,total:4,used:1}]},'cunning')).toThrow();useCharacterStore.getState().load(c);characterActions.longRest();expect(useCharacterStore.getState().character!.resources.every(r=>r.current===r.max)).toBe(true);});
  it('其他職業和非契約環數不受短休修改',()=>{const c={...warlock(),classNameEn:'Wizard'};expect(recoverPact(c)).toBe(c);expect(recoverPact({...warlock(),spellSlots:[{level:1,total:2,used:2},{level:5,total:4,used:3}]}).spellSlots[0].used).toBe(2);});
- it.each([[1,'1 道 × (1d10+5)'],[5,'2 道 × (1d10+5)'],[11,'3 道 × (1d10+5)'],[20,'4 道 × (1d10+5)']])('苦痛魔爆%i級每道傷害加魅力',(lv,expected)=>{const c=warlock(lv);expect(warlockDamage(c,c.cantrips[0])).toBe(expected);expect(warlockDamage({...c,features:[]},c.cantrips[0])).not.toContain('+5');});
- it('只強化選定戲法，舊資料重讀不倍加',()=>{const c=warlock();expect(warlockDamage(parseCharacter(c),c.cantrips[0])).toBe('4 道 × (1d10+5)');expect(warlockDamage(c,Spell.parse({name:'冰',nameEn:'Ray of Frost',level:0}))).toBe('4d8');});
+ it.each([[1, 1], [5, 2], [11, 3], [17, 4], [20, 4]])('苦痛魔爆%i級每道傷害加魅力', (level, beams) => {
+   const c = warlock(level);
+   const spell = c.cantrips[0];
+   const display = cantripDisplay(spell, level, c);
+   expect(display.damage).toBe(`${beams} 道 × (1d10+5)`);
+   expect(display.description).toContain(`${beams} 道射線`);
+   expect(display.description).toContain('每道射線分別進行一次遠程法術攻擊，命中時造成 1d10+5');
+   expect(cantripDisplay(spell, level, {...c, features: []}).description).not.toContain('+5');
+ });
+ it('只強化選定戲法，舊資料重讀不倍加', () => {
+   const c = parseCharacter(warlock());
+   expect(cantripDisplay(c.cantrips[0], c.level, c).damage).toBe('4 道 × (1d10+5)');
+   expect(cantripDisplay(Spell.parse({name:'冰',nameEn:'Ray of Frost',level:0}), c.level, c).damage).toBe('4d8');
+ });
  it('免費聯絡宗主不消耗契約法術位',()=>{const c=warlockAction(warlock(),'contact');expect(c.spellSlots).toEqual(warlock().spellSlots);expect(()=>warlockAction(c,'contact')).toThrow();});
  it('黑暗祝福取高不疊加；幸運次數按魅力且可消耗',()=>{expect(warlockAction(warlock(),'blessing').tempHp).toBe(25);expect(warlockAction({...warlock(),tempHp:30},'blessing').tempHp).toBe(30);expect(warlock(6,-1).resources.find(r=>r.nameEn==="Dark One's Own Luck")?.max).toBe(1);expect(warlockAction(warlock(),'luck').resources.find(r=>r.nameEn==="Dark One's Own Luck")?.current).toBe(4);});
  it('拋入地獄消耗次數，可用契約位恢復，未取得不可使用',()=>{const c=warlockAction({...warlock(),spellSlots:[{level:5,total:4,used:0}]},'hurl');const restored=warlockAction(c,'restore-hurl');expect(restored.spellSlots[0].used).toBe(1);expect(restored.resources.find(r=>r.nameEn==='Hurl Through Hell')?.current).toBe(1);expect(()=>warlockAction(restored,'restore-hurl')).toThrow();expect(()=>warlockAction(warlock(13),'hurl')).toThrow();});

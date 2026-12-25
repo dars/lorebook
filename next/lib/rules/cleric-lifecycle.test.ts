@@ -1,5 +1,9 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { ActionsSection } from '@/components/decision/actions-section';
+import { attackEntries } from './attacks';
 import { describe, expect, it } from 'vitest';
-import { Character, CharacterFeature, Spell, parseCharacter } from '../domain/character';
+import { Character, CharacterFeature, Equipment, Spell, parseCharacter } from '../domain/character';
 import { backfillCleric, channelResource, interventionResource } from './cleric';
 import { clericLevelUpFeatures } from './cleric-features';
 import { applyLevelUp, applySubclassPick, planFor } from './level-up';
@@ -175,5 +179,33 @@ describe('牧師特性生命週期', () => {
     const withFeatures = applyLevelUp(c, plan, { features: [granted] });
     expect(parseCharacter(withFeatures).features.filter(f => f.name === granted.name)).toEqual([granted]);
     expect(parseCharacter(withFeatures).customSubclass).toEqual(subclass);
+  });
+});
+
+
+describe('神聖打擊的武器提示', () => {
+  const armed = (level: number, branch = 'Divine Strike') => {
+    const c = choices(make(level), { 'blessed-strikes': [branch] });
+    c.abilityScores.str = { ...c.abilityScores.str, score: 18, modifier: 4 };
+    c.equipment = [Equipment.parse({ name: '硬頭錘', nameEn: 'Mace', itemType: 'weapon', damage: '1d6', equipped: true })];
+    return c;
+  };
+
+  it.each([[7, '1d8'], [13, '1d8'], [14, '2d8'], [20, '2d8']] as const)('%i 級只在武器列列出條件加骰', (level, die) => {
+    const c = armed(level);
+    const entries = attackEntries(c);
+    expect(entries.find(a => a.nameEn === 'Mace')).toMatchObject({ damage: '1d6+4', divineStrike: die });
+    expect(entries.find(a => a.unarmed)?.divineStrike).toBeUndefined();
+    const html = renderToStaticMarkup(createElement(ActionsSection, { c }));
+    expect(html).toContain(`神聖打擊 +${die}`);
+    expect(html).toContain('自己的回合用武器命中生物');
+    expect(html).toContain('每回合限一次');
+    expect(html).not.toContain(`1d6+4+${die}`);
+  });
+
+  it('低等級、未選、強效施法和其他職業不顯示神聖打擊', () => {
+    for (const c of [armed(6), armed(7, ''), armed(7, 'Potent Spellcasting'), { ...armed(7), classNameEn: 'Fighter' }]) {
+      expect(attackEntries(c).every(a => !a.divineStrike)).toBe(true);
+    }
   });
 });

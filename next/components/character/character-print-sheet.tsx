@@ -2,7 +2,7 @@ import { featEffectLabel } from '@/lib/feats/effects';
 import { equipmentStats, EQUIPMENT_ABILITIES, abilityEquipmentSources, equipmentEffectLabel, effectiveSavingThrow } from '@/lib/rules/equipment-effects';
 import {effectiveSpellDc} from '@/lib/rules/sorcerer';
 import { featureSubtitle } from '@/lib/ui/feature-groups';
-import {cantripDamage} from '@/lib/rules/cantrip-damage';
+import {cantripDisplay} from '@/lib/rules/cantrip-damage';
 import { movementFeet } from '@/lib/rules/barbarian';
 import type { ReactNode } from 'react';
 
@@ -144,7 +144,7 @@ export function CharacterPrintSheet({ c }: { c: Character }) {
         <p>施法屬性：{c.spellcastingAbility || '—'} · 法術豁免 DC：{effectiveSpellDc(c)} · 法術命中：{sign(equipmentStats(c).spellAttack)}</p>
         <p className={styles.meta}>已準備 {preparation.total} 個：一般 {preparation.ordinary} / {preparation.cap} 個 ＋ 始終準備 {preparation.alwaysPrepared} 個（不占一般名額）；戲法 {preparation.cantrips} 個（另計）</p>
         {c.spellSlots.length > 0 && <p className={styles.slots}>法術位（剩餘／上限）：{c.spellSlots.map((s) => `${s.level} 環 ${Math.max(0, s.total - s.used)} / ${s.total}`).join('　')}</p>}
-        {spells.map((spell, i) => <PrintSpell key={i} spell={{...spell,damage:cantripDamage(spell,c.level)}} />)}
+        {spells.map((spell, i) => <PrintSpell key={i} spell={{...spell, ...cantripDisplay(spell, c.level, c)}} />)}
       </Section>}
 
       {(c.backstory || c.personalityTags.length > 0 || Object.values(c.personality).some(Boolean)) && <Section title="背景故事與性格" newPage>

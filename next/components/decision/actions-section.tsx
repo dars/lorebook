@@ -56,6 +56,9 @@ function attackCard(a: AttackEntry, i: number) {
       valueClass={a.damage ? damageClass(a.damageType) : 'text-gold-dim'}
       description={[...a.properties,a.mastery?`武器精通：${a.mastery}${a.mastery.toLowerCase()==='nick'?' — 輕型武器的額外攻擊可納入攻擊動作，不耗附贈動作；每回合一次。':a.mastery.toLowerCase()==='vex'?' — 命中並造成傷害後，你對該目標的下一次攻擊有優勢，須在下回合結束前使用。':''}`:''].filter(Boolean).join(' · ')||null} emphasizeBadge/>
     {(a.sneakAttack||a.mastery)&&<p className="px-3 py-1 text-small text-gold">{[a.mastery?`精通 ${a.mastery}`:'',a.sneakAttack?`偷襲 +${a.sneakAttack}（符合條件時）`:''].filter(Boolean).join(' · ')}</p>}
+    {a.divineStrike && <p className="px-3 py-1 text-small text-gold">
+      神聖打擊 +{a.divineStrike} 光輝或黯蝕傷害。自己的回合用武器命中生物時可用，每回合限一次。
+    </p>}
   </div>;
 }
 

@@ -1,7 +1,6 @@
 import { effectiveAbility } from './equipment-effects';
 import type {Character,Spell} from '../domain/character';
 import {spellSlotTotalsFor} from './level-tables';
-import {cantripDamage} from './cantrip-damage';
 import {DAMAGE,INVOCATIONS} from './progression/options';
 const canonical=(s:string)=>s.replaceAll('’',"'");
 export const hasInvocation=(c:Character,id:string)=>c.classNameEn==='Warlock'&&(c.progression?.selections.invocations?.includes(id)||c.features.some(f=>!f.isCustom&&canonical(f.nameEn)===canonical(id)))===true;
@@ -20,12 +19,12 @@ export function invocationSpell(c:Character,s:Spell):Spell {
  const sources=(s.castingSources??[]).filter(v=>!v.source.startsWith('invocation/'));
  return {...s,castingSources:[...sources,...entries.map(([id,v])=>({source:`invocation/${id}`,title:`${c.features.find(f=>f.nameEn===id)?.name??INVOCATIONS.find(o=>o.id===id)?.name??id}${v.condition?` · ${v.condition}`:''}`,ability:'CHA',free:'atWill' as const}))]};
 }
-export function warlockDamage(c:Character,s:Spell):string {
- const base=cantripDamage(s,c.level);if(c.classNameEn!=='Warlock'||s.level!==0||s.homebrewId||!base)return base;
+export function agonizingBlastBonus(c: Character, s: Spell): string {
+ if (c.classNameEn !== 'Warlock' || s.level !== 0 || s.homebrewId) return '';
  const chosen=c.features.some(f=>!f.isCustom&&((f.nameEn.startsWith('Agonizing Blast:')&&f.name.split(' · ').at(-1)===s.name)||(f.nameEn==='Agonizing Blast'&&s.nameEn==='Eldritch Blast')));
- if(!chosen)return base;
- const mod=effectiveAbility(c, 'cha').modifier,add=mod>=0?`+${mod}`:`${mod}`;
- return s.nameEn==='Eldritch Blast'?base.replace('1d10',`(1d10${add})`):`${base}${add}`;
+ if (!chosen) return '';
+ const mod = effectiveAbility(c, 'cha').modifier;
+ return mod >= 0 ? `+${mod}` : String(mod);
 }
 const defs:[number,string,string,string][]=[
  [1,'Pact Magic','契約魔法','契約法術位在短休或長休後全部回復；祕法奧秘的免費施放次數仍須長休回復。'],

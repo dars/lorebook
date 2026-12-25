@@ -1,3 +1,8 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { ChoiceEditor } from '@/components/progression/choice-editor';
+import { previewPreparation } from './progression/choice-spells';
+import { spellPreparationSummary } from './spell-preparation';
 import { describe, expect, it } from 'vitest';
 import { Character, Spell, parseCharacter } from '@/lib/domain/character';
 import { CustomSubclass } from '@/lib/subclasses/types';
@@ -5,7 +10,7 @@ import { CatalogSpell } from '@/lib/catalog/types';
 import { spellFromCatalog } from '@/lib/creation/spell-from-catalog';
 import { applySpellSelection } from '@/lib/spells/selection';
 import { mergeChoiceSpells } from '@/lib/spells/choice-catalog';
-import { applyChoices } from './progression/engine';
+import { applyChoices, validateChoices } from './progression/engine';
 import { normalizePreparedSelections } from './progression/granted-spells';
 import { choiceGroups } from './progression/groups';
 import { syncSubclassSpells } from './subclass-spells';
@@ -67,11 +72,16 @@ describe('子職法術快照與來源', () => {
     c.customSubclass!.features=[{level:3,name:'授法',description:'',spellGrants:[{level:3,spell:custom}]}];
     const granted=syncSubclassSpells(c);
     const choices=mergeChoiceSpells([],[],granted);
+    const catalog = { spells: choices, items: [] };
     const selected=applyChoices(granted,{
       'human-origin':['Magic Initiate'], 'human-origin/list':['Cleric'],
       'human-origin/ability':['WIS'], 'human-origin/spell':['custom:my-ward'],
-    },{spells:choices,items:[]},'backfill',false);
+    },catalog,'backfill',false);
     expect(selected.spells).toHaveLength(1);
+    const draft = selected.progression!.selections;
+    const preparation = previewPreparation(selected, choiceGroups(selected, catalog, draft), draft, catalog);
+    expect(preparation).toMatchObject(spellPreparationSummary(selected));
+    expect(preparation.alwaysPrepared).toBe(1);
     expect(selected.spells[0].castingSources?.map(s=>s.source)).toEqual(['human-origin/spell','subclass-spell:synthetic-domain/0']);
     const removed=updateSubclassFromLibrary(selected,{...selected.customSubclass!,features:[{level:3,name:'授法',description:''}]});
     expect(removed.spells).toHaveLength(1);
@@ -111,5 +121,62 @@ describe('子職法術快照與來源', () => {
     expect(changed.spells.map(s=>s.nameEn)).toEqual(['Bless']);
     expect(changed.spells[0].castingSources).toEqual([{source:'feat/spell',title:'專長',free:'long'}]);
     expect(changed.spells[0].alwaysPrepared).toBe(true);
+  });
+});
+
+
+describe('補選預覽與角色卡共用一般準備名額', () => {
+  const catalog = {
+    spells: Array.from({ length: 13 }, (_, i) => CatalogSpell.parse({
+      id: `spell-${i}`, name: `一般法術${i}`, eng_name: `Spell ${i}`, level: 1, classes: ['Cleric'],
+    })),
+    items: [],
+  };
+  function snapshot() {
+    const c = make(7);
+    c.spells = [
+      ...catalog.spells.slice(0, 4).map(spellFromCatalog),
+      { ...spell('專長法術'), alwaysPrepared: true },
+      { ...spell('未準備'), prepared: false },
+    ];
+    c.cantrips = [spell('額外戲法', 0)];
+    return syncSubclassSpells(c);
+  }
+  const preview = (c: Character, prepared: string[]) =>
+    previewPreparation(c, choiceGroups(c, catalog, { prepared }), { prepared }, catalog);
+
+  it('7 級手動 4 個、領域 8 個與專長 1 個，補選摘要及職業列均和角色卡一致', () => {
+    const c = snapshot();
+    const before = structuredClone(c);
+    const html = renderToStaticMarkup(createElement(ChoiceEditor, {
+      character: c, catalog, value: {}, onChange: () => {},
+    }));
+    expect(html).toContain('已準備 13 個：一般 4 / 11 個 ＋ 始終準備 9 個');
+    expect(html.split('id="choice-prepared"')[1].split('</button>')[0]).toContain('一般 4 / 11');
+    expect(html).toContain('一般法術0');
+    expect(html).toContain('還可準備 7 個一般法術');
+    expect(html).toContain('選項完成');
+    expect(preview(c, [])).toMatchObject(spellPreparationSummary(c));
+    expect(c).toEqual(before);
+  });
+
+  it('草稿新增、改掛來源、取消及儲存都不會漏算或重算', () => {
+    const c = snapshot();
+    expect(preview(c, ['spell-0']).ordinary).toBe(4);
+    expect(preview(c, ['spell-0', 'spell-4']).ordinary).toBe(5);
+    const seven = catalog.spells.slice(4, 11).map(s => s.id);
+    const full = preview(c, seven);
+    expect(full).toMatchObject({ ordinary: 11, alwaysPrepared: 9, total: 20 });
+    const saved = applyChoices(c, { prepared: seven }, catalog, 'backfill', false);
+    expect(full).toMatchObject(spellPreparationSummary(saved));
+    expect(saved.spells.filter(s => !s.progressionSource && s.prepared && !s.alwaysPrepared)).toHaveLength(4);
+    const reloaded = parseCharacter(JSON.parse(JSON.stringify(saved)));
+    expect(preview(reloaded, seven)).toMatchObject(spellPreparationSummary(reloaded));
+    const offline = { ...catalog, spells: [], spellError: '法術清單離線' };
+    expect(previewPreparation(reloaded, choiceGroups(reloaded, offline), { prepared: seven }, offline))
+      .toMatchObject(spellPreparationSummary(reloaded));
+    expect(preview(saved, seven.slice(1)).ordinary).toBe(10);
+    expect(validateChoices(c, { prepared: [...seven, 'spell-11'] }, catalog, 'backfill', false)
+      .some(issue => issue.group === 'prepared')).toBe(true);
   });
 });

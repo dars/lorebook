@@ -17,10 +17,9 @@ import { abilityModifier } from '../ability';
 import { featAbilityOptions } from '../feats';
 import { ftFlattenEntries } from '@/lib/catalog/fivetools';
 import { applyStartingEquipment, startingEquipmentIssue } from './equipment';
-import type { Character, CharacterFeature, Spell, ClassResource } from '@/lib/domain/character';
-import { spellFromCatalog } from '@/lib/creation/spell-from-catalog';
-import { matchesChoiceSpell, spellFromChoice, type ChoiceSpell } from '@/lib/spells/choice-catalog';
-import { spellKey } from '@/lib/spells/selection';
+import type { Character, CharacterFeature, ClassResource } from '@/lib/domain/character';
+import { matchesChoiceSpell } from '@/lib/spells/choice-catalog';
+import { choiceSpellLists, previewPreparation } from './choice-spells';
 import { choiceGroups, type ChoiceCatalog, type ChoiceGroup, type Selections } from './groups';
 import { LANGUAGES, TOOLS, originId, featOriginKey } from './options';
 import { automaticSpellNames, sameSpellName, normalizePreparedSelections } from './granted-spells';
@@ -72,8 +71,13 @@ export function validateChoices(c: Character, selections: Selections, catalog: C
         const v = selections[g.id] ?? [], before = old[g.id] ?? [];
         if (!requireComplete && !v.length && !requiredSources.some(source => g.id.startsWith(`${source}/`)))
             continue;
-        if (v.length < (g.minCount??g.count) || v.length > g.count)
-            issue(g, `需選 ${g.count} 項，目前 ${v.length} 項。`);
+        const prepared = g.id === 'prepared' ? previewPreparation(c, groups, selections, catalog) : undefined;
+        const count = prepared?.ordinary ?? v.length;
+        if (count < (g.minCount ?? g.count) || count > g.count || v.length > g.count) {
+            issue(g, prepared
+                ? `一般準備名額 ${count} / ${g.count}（含手動準備）。${count > g.count ? '請取消超出的法術。' : '請補齊一般準備法術。'}`
+                : `需選 ${g.count} 項，目前 ${v.length} 項。`);
+        }
         if (new Set(v).size !== v.length)
             issue(g, '同一項不能重複選取。');
         if (before.length && !same(before, v)) {
@@ -192,7 +196,11 @@ export function applyChoices(c: Character, selections: Selections, catalog: Choi
     if (issues.length)
         throw new Error(issues.map(i => i.message).join(' '));
     const groups = choiceGroups(c, catalog, selections);
-    const active = Object.fromEntries(groups.filter(g => selections[g.id] && selections[g.id].length >= (g.minCount??g.count) && selections[g.id].length <= g.count).map(g => [g.id, selections[g.id]]));
+    const active = Object.fromEntries(groups.filter(g => {
+        const ids = selections[g.id];
+        // 既有手動法術已占用一般名額，補選只需記錄新增的來源 ID。
+        return ids && (g.id === 'prepared' || ids.length >= (g.minCount ?? g.count)) && ids.length <= g.count;
+    }).map(g => [g.id, selections[g.id]]));
     for(const g of groups)if(g.legacyDuplicateIds){
         const kept=(selections[`keep-duplicate:${g.id}`]??[]).filter(id=>g.legacyDuplicateIds!.includes(id)&&(active[g.id]??[]).includes(id));
         if(kept.length)active[`keep-duplicate:${g.id}`]=kept;
@@ -200,9 +208,7 @@ export function applyChoices(c: Character, selections: Selections, catalog: Choi
     const features: CharacterFeature[] = c.features.filter(f => !f.progressionSource);
     const oldResources = c.resources.filter(r => r.progressionSource);
     const resources: ClassResource[] = c.resources.filter(r => !r.progressionSource);
-    const generatedSpells: Spell[] = [], book: Spell[] = [];
     const skills = new Set<string>(), tools = new Set<string>(), languages = new Set<string>(), expertise = new Set<string>();
-    const oldSpell = (option: ChoiceSpell) => [...c.spells, ...c.cantrips, ...(c.spellbook ?? [])].find(s => matchesChoiceSpell(s, option));
     for (const g of groups) {
         const ids = active[g.id];
         if (!ids)
@@ -223,19 +229,10 @@ export function applyChoices(c: Character, selections: Selections, catalog: Choi
                 else
                     tools.add(id.slice(5));
             }
-            if (g.kind === 'spell' || g.kind === 'book') {
+            if ((g.kind === 'spell' || g.kind === 'book') && g.recovery) {
                 const s = catalog.spells.find(s => s.id === id)!;
-                const snapshot = { ...spellFromChoice(s), ...oldSpell(s), progressionSource: g.id, spellAbility: g.ability, alwaysPrepared: g.always, castingSources: g.kind === 'book' ? undefined : [{ source: g.id, title: g.title, ability: g.ability, free: g.unlimited ? 'atWill' as const : g.recovery }], prepared: g.kind !== 'book' };
-                // 收藏候選可能取自子職已授予的角色快照；新來源必須取得獨立所有權。
-                delete snapshot.subclassGrantBase;
-                if (g.kind === 'book')
-                    book.push(snapshot);
-                else
-                    generatedSpells.push(snapshot);
-                if (g.recovery) {
-                    const key = `${g.id}/${id}`, old = oldResources.find(r => r.progressionSource === key);
-                    resources.push({ name: `${s.name} · 免費施放`, nameEn: '', max: 1, current: old?.current ?? 1, recovery: g.recovery, display: 'pips', dieFaces: 0, unit: '', progressionSource: key });
-                }
+                const key = `${g.id}/${id}`, old = oldResources.find(r => r.progressionSource === key);
+                resources.push({ name: `${s.name} · 免費施放`, nameEn: '', max: 1, current: old?.current ?? 1, recovery: g.recovery, display: 'pips', dieFaces: 0, unit: '', progressionSource: key });
             }
             else if ((g.kind === 'feature' || g.kind === 'form') && !['class-subclass', 'equipment', 'equipment-instrument', 'equipment-gaming-set', 'holy-symbol', 'background-equipment', 'background-holy-symbol', 'background-gaming-set'].includes(g.id) && !g.id.endsWith('/ability') && !g.id.endsWith('/list') && id !== 'already') {
                 const customFeat = choiceFeats(c, catalog.customFeats).find(f => featChoiceId(f.id) === id);
@@ -249,12 +246,6 @@ export function applyChoices(c: Character, selections: Selections, catalog: Choi
                 features.push({ name: label, nameEn: g.kind === 'form' ? '' : catalog.feats?.find(f => f.id === id)?.eng_name ?? catalog.items.find(i => i.id === id)?.eng_name ?? id, source, description: catalog.feats?.find(f => f.id === id) ? ftFlattenEntries(catalog.feats.find(f => f.id === id)!.data.entries) : o?.detail ?? g.detail ?? '', isCustom: g.kind === 'form' || g.id.startsWith('class-'), progressionSource: g.id });
             }
         }
-    }
-    for (const name of automaticSpellNames(c, active)) {
-        const s = catalog.spells.find(s => !s.homebrew && sameSpellName(s.eng_name ?? '', name));
-        if (!s)
-            continue;
-        generatedSpells.push({ ...spellFromCatalog(s), progressionSource: 'automatic', spellAbility: c.spellcastingAbility, alwaysPrepared: true, castingSources: [{ source: 'automatic', title: c.subclass || c.className, ability: c.spellcastingAbility }] });
     }
     if (c.classNameEn === 'Rogue')
         languages.add('Thieves’ Cant');
@@ -277,27 +268,12 @@ export function applyChoices(c: Character, selections: Selections, catalog: Choi
         grantedSkills: [...skills].filter(id => c.progression?.grantedSkills.includes(id) || !c.skills.some(s => s.nameEn === id && s.proficient)),
         grantedTools: newTools.filter(v => c.progression?.grantedTools.includes(v) || !c.toolProficiencies.includes(v)),
         grantedLanguages: newLang.filter(v => c.progression?.grantedLanguages.includes(v) || !c.languages.includes(v)) };
-    const retain = (list: Spell[]) => (s: Spell) => !s.progressionSource && !list.some(v => spellKey(v) === spellKey(s));
-    // 明確選入名額的舊法術採用既有快照；其餘手動／自創法術原樣保留。
-    const dedupe = (arr: Spell[]) => { const result: Spell[] = []; for (const spell of arr) {
-        const existing = result.find(x => spellKey(x) === spellKey(spell));
-        if (existing) {
-            existing.alwaysPrepared ||= spell.alwaysPrepared;
-            existing.prepared ||= spell.prepared;
-            if (spell.castingSources)
-                existing.castingSources = [...(existing.castingSources ?? []), ...spell.castingSources.filter(v => !existing.castingSources?.some(x => x.source === v.source))];
-        }
-        else
-            result.push({ ...spell });
-    } return result; };
     const equipped = applyBackgroundEquipment(applyStartingEquipment(c, active, catalog.items, context === 'creation'), active, catalog.items);
     const result: Character = { ...equipped, progression, features, resources,
         skills: c.skills.map(s => ({ ...s, proficient: skills.has(s.nameEn) || (s.proficient && !c.progression?.grantedSkills.includes(s.nameEn)), expertise: expertise.has(s.nameEn) || (s.expertise === true && !groups.filter(g => g.kind === 'expertise').some(g => baseline(c)[g.id]?.includes(s.nameEn))) })),
         toolProficiencies: [...new Set([...c.toolProficiencies.filter(v => !c.progression?.grantedTools.includes(v)), ...newTools])],
         languages: [...new Set([...c.languages.filter(v => !c.progression?.grantedLanguages.includes(v)), ...newLang])],
-        cantrips: dedupe([...c.cantrips.filter(retain(generatedSpells)), ...generatedSpells.filter(s => s.level === 0)]),
-        spells: dedupe([...c.spells.filter(retain(generatedSpells)), ...generatedSpells.filter(s => s.level > 0)]),
-        spellbook: dedupe([...(c.spellbook ?? []).filter(retain(book)), ...book]),
+        ...choiceSpellLists(c, groups, active, catalog),
     };
     // 只有首次補選才套用能力值；保存、重整與其他來源改選不重複加。
     const abilityScores = { ...result.abilityScores };

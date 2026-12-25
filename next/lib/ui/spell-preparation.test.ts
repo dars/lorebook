@@ -45,6 +45,23 @@ describe('畫面與列印法術準備一致', () => {
     for (const html of render(c)) expect(html).toContain('一般 0 / 9 個');
   });
 
+  it('六級牧師的聖焰在法術頁和列印版使用相同傷害，保留規則來源與原始骰值', () => {
+    const c = character();
+    c.level = 6;
+    c.cantrips = [Spell.parse({
+      name: '聖焰', nameEn: 'Sacred Flame', level: 0, damage: '1d8',
+      description: '豁免失敗時受到 1d8 光耀傷害。',
+      rulesSource: { edition: '2024', source: 'SRD 5.2.1' },
+    })];
+
+    const [tab, printed] = render(c);
+    expect(tab).toContain('2d8');
+    expect(printed).toContain('受到 2d8 光耀傷害。');
+    expect(printed).toContain('規則來源：2024 · SRD 5.2.1');
+    expect(c.cantrips[0].description).toContain('1d8');
+    expect(c.cantrips[0].damage).toBe('1d8');
+  });
+
   it('列印保留每個施法來源、屬性與免費施放限制，沒有來源時保留法術屬性', () => {
     const c = character();
     c.spells = [Spell.parse({ name: '來源法術', level: 1, alwaysPrepared: true, rulesSource: { edition: '2024', source: 'SRD 5.2.1' }, castingSources: [

@@ -5,7 +5,8 @@ import { AppLink } from '@/components/ui/app-link';
 import { EditorSheet } from '@/components/ui/editor-sheet';
 import { fetchCatalogSpellOptions, fetchCustomSpells, type CatalogSpellOption } from '@/lib/spells/actions';
 import { spellFromCustom, type CustomSpell } from '@/lib/spells/types';
-import { applySpellSelection, selectionDelta, spellKey } from '@/lib/spells/selection';
+import { applySpellSelection, previewSpellSelection, spellKey } from '@/lib/spells/selection';
+import { isOrdinaryPrepared } from '@/lib/rules/spell-preparation';
 import { useCharacterStore } from '@/lib/state/character-store';
 import type { Character, Spell } from '@/lib/domain/character';
 
@@ -31,7 +32,7 @@ function SpellSelection({ c, kind, onClose }: { c: Character; kind: 'cantrips' |
   const [search, setSearch] = useState('');
   const [ownClassOnly, setOwnClassOnly] = useState(true);
   const [discard, setDiscard] = useState(false);
-  const { added, removed } = selectionDelta(initial, selected);
+  const { added, removed, preparation, full, excess, blocked } = previewSpellSelection(c, kind, initial, selected);
   const dirty = added.length + removed.length > 0;
   useEffect(() => {
     let active = true;
@@ -64,13 +65,23 @@ function SpellSelection({ c, kind, onClose }: { c: Character; kind: 'cantrips' |
     : [...current, initial.find(s => spellKey(s) === spellKey(spell)) ?? spell]);
   const close = () => dirty ? setDiscard(true) : onClose();
   const save = () => {
-    useCharacterStore.getState().update(current => current.id === c.id ? applySpellSelection(current, kind, initial, selected) : current);
+    const store = useCharacterStore.getState();
+    const current = store.character;
+    if (!current || current.id !== c.id) return;
+    const next = applySpellSelection(current, kind, initial, selected);
+    if (next === current) return;
+    store.update(() => next);
     onClose();
   };
   const tabClass = (active: boolean) => `min-h-11 flex-1 rounded-card border px-3 text-ui ${active ? 'border-gold bg-gold/10 text-gold' : 'border-border-2 text-text-secondary hover:text-text-primary'}`;
   return <>
-    <EditorSheet open title={`管理${label}`} onClose={close} onSave={save} saveLabel="儲存變更" saveEnabled={dirty}
-      footer={<p role="status" className="text-small text-text-secondary">已選 {selected.length} 項 · 新增 {added.length} · 移除 {removed.length}</p>}>
+    <EditorSheet open title={`管理${label}`} onClose={close} onSave={save} saveLabel="儲存變更" saveEnabled={dirty && !blocked}
+      footer={<div role="status" className="text-small text-text-secondary">
+        {preparation && <p className="text-gold">已準備 {preparation.total} 個：一般 {preparation.ordinary} / {preparation.cap} 個 ＋ 始終準備 {preparation.alwaysPrepared} 個（不占一般名額）；戲法 {preparation.cantrips} 個（另計）</p>}
+        {excess > 0 ? <p className="text-danger">超出 {excess} 個一般名額。請到「已選」自行取消法術，儲存後才會套用。</p>
+          : full && <p>一般名額已滿。先取消一個一般法術，才能改選。</p>}
+        <p>已選 {selected.length} 項 · 新增 {added.length} · 移除 {removed.length}</p>
+      </div>}>
       <p className="mb-3 text-ui text-text-secondary">勾選加入，再點取消；儲存後才套用到角色，不會增加法術位。</p>
       <div className="mb-3 flex gap-2" aria-label="顯示範圍">
         <button type="button" aria-pressed={!onlySelected} className={tabClass(!onlySelected)} onClick={() => setOnlySelected(false)}>全部</button>
@@ -88,7 +99,13 @@ function SpellSelection({ c, kind, onClose }: { c: Character; kind: 'cantrips' |
       {loading && <p role="status" className="py-4">載入中…</p>}
       {!onlySelected && error && <div role="alert" className="py-3"><p className="text-danger">{error}</p><button type="button" className="min-h-11 text-gold" onClick={() => { setError(null); setRetry(n => n + 1); }}>重試</button></div>}
       {!loading && (onlySelected || !error) && <div className="mt-3 space-y-2">
-        {visible.map(s => <SelectionRow key={spellKey(s)} spell={initial.find(old => spellKey(old) === spellKey(s)) ?? s} checked={selectedKeys.has(spellKey(s))} onToggle={() => toggle(s)} />)}
+        {visible.map(s => {
+          const spell = initial.find(old => spellKey(old) === spellKey(s)) ?? s;
+          const checked = selectedKeys.has(spellKey(s));
+          const disabled = !!spell.progressionSource || !!spell.subclassGrantBase
+            || (!checked && full && isOrdinaryPrepared(spell));
+          return <SelectionRow key={spellKey(s)} spell={spell} checked={checked} disabled={disabled} onToggle={() => toggle(spell)} />;
+        })}
         {!visible.length && <p className="py-4 text-ui text-text-secondary">{q ? '沒有符合的法術，試試其他名稱。' : onlySelected ? '尚未選擇法術，切換「全部」開始挑選。' : source === 'custom' ? '收藏尚無自創法術，請先到收藏紀錄新增。' : '沒有符合的法術。'}</p>}
       </div>}
       <p className="mt-4 text-small text-text-secondary">請與 DM 確認環數與使用資格。自創內容請在收藏紀錄新增、編輯。</p>
@@ -97,13 +114,13 @@ function SpellSelection({ c, kind, onClose }: { c: Character; kind: 'cantrips' |
   </>;
 }
 
-function SelectionRow({ spell, checked, onToggle }: { spell: Spell; checked: boolean; onToggle: () => void }) {
+function SelectionRow({ spell, checked, disabled, onToggle }: { spell: Spell; checked: boolean; disabled: boolean; onToggle: () => void }) {
   const [details, setDetails] = useState(false);
   return <div className={`rounded-card border ${checked ? 'border-gold bg-gold/10' : 'border-border-2 bg-surface-0'}`}>
     <div className="flex items-center gap-1 p-2">
-      <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 px-1">
-        <input type="checkbox" className="size-5 shrink-0 accent-gold" checked={checked} disabled={!!spell.progressionSource || !!spell.subclassGrantBase} onChange={onToggle} />
-        <span className="min-w-0"><span className="block break-words text-body font-semibold text-text-primary">{spell.name}</span><span className="block break-words text-small text-text-secondary">{[spell.nameEn, spell.level ? `${spell.level} 環` : '戲法', spell.homebrewId ? '自創' : '', spell.range].filter(Boolean).join(' · ')}</span></span>
+      <label className={`flex min-h-11 min-w-0 flex-1 items-center gap-3 px-1 ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
+        <input type="checkbox" className="size-5 shrink-0 accent-gold" checked={checked} disabled={disabled} onChange={onToggle} />
+        <span className="min-w-0"><span className="block break-words text-body font-semibold text-text-primary">{spell.name}</span><span className="block break-words text-small text-text-secondary">{[spell.nameEn, spell.level ? `${spell.level} 環` : '戲法', spell.homebrewId ? '自創' : '', spell.alwaysPrepared ? '始終準備' : '', spell.range].filter(Boolean).join(' · ')}</span></span>
       </label>
       <button type="button" aria-label={`${spell.name}的說明`} aria-expanded={details} onClick={() => setDetails(!details)} className="min-h-11 shrink-0 px-2 text-small text-gold">說明 {details ? '▴' : '▾'}</button>
     </div>

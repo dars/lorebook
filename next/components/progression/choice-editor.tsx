@@ -1,5 +1,7 @@
 'use client';
-import { automaticSpellNames, normalizePreparedSelections } from '@/lib/rules/progression/granted-spells';
+import { normalizePreparedSelections } from '@/lib/rules/progression/granted-spells';
+import { matchesChoiceSpell } from '@/lib/spells/choice-catalog';
+import { previewPreparation } from '@/lib/rules/progression/choice-spells';
 import {changeSelection} from '@/lib/rules/progression/change-selection';
 import { CoinAmount } from '@/components/character/coins';
 import { useState } from 'react';
@@ -19,18 +21,37 @@ export function ChoiceEditor({ character, catalog, value: rawValue, onChange, co
     const issues = validateChoices(character, value, catalog, context);
     const historical=groups.filter(g=>context==='level'&&g.level<character.level&&!replacementLimit(character,g,context)&&!issues.some(i=>i.group===g.id)&&(character.progression?.selections[g.id]?.length??0)>=g.count);
     const visible=groups.filter(g=>!historical.includes(g));
-    const renderGroup=(g:ChoiceGroup)=><Group key={g.id} group={g} character={character} value={value[g.id] ?? []} onChange={v => change(g.id,v)} context={context} issues={issues.filter(i => i.group === g.id).map(i => i.message)}/>;
-    const complete = visible.filter(g => (value[g.id]?.length ?? 0) >= (g.minCount??g.count) && (value[g.id]?.length??0)<=g.count && !issues.some(i=>i.group===g.id)).length;
-    const always=new Set([...groups.filter(g=>g.kind==='spell'&&g.always).flatMap(g=>(value[g.id]??[]).filter(id=>catalog.spells.some(s=>s.id===id&&s.level>0))),...catalog.spells.filter(s=>!s.homebrew&&s.level>0&&automaticSpellNames(character,value).includes(s.eng_name??'')).map(s=>s.id)]);
+    const preparation = previewPreparation(character, groups, value, catalog);
+    const atCapacity = preparation.cap > 0 && preparation.ordinary >= preparation.cap;
+    // 已手動準備的法術可轉入職業來源，即使名額已滿也不會多占一格。
+    const manualIds = new Set<string>();
+    if (atCapacity && preparation.manual.length) {
+        for (const option of catalog.spells) {
+            if (preparation.manual.some(s => matchesChoiceSpell(s, option))) manualIds.add(option.id);
+        }
+    }
+    const renderGroup = (g: ChoiceGroup) => <Group
+      key={g.id} group={g} character={character} value={value[g.id] ?? []}
+      preparation={g.id === 'prepared' ? { ...preparation, manualIds } : undefined}
+      onChange={v => change(g.id, v)} context={context}
+      issues={issues.filter(i => i.group === g.id).map(i => i.message)}
+    />;
+    const complete = visible.filter(g => {
+        const count = g.id === 'prepared' ? preparation.ordinary : (value[g.id]?.length ?? 0);
+        return count >= (g.minCount ?? g.count) && count <= g.count && !issues.some(i => i.group === g.id);
+    }).length;
     const originHints=['background-origin','human-origin'].filter(source=>groups.some(g=>g.id===source+'/list')).map(source=>({label:source==='background-origin'?'背景法術新手':'人類法術新手',missing:groups.filter(g=>g.id.startsWith(source+'/')&&(value[g.id]?.length??0)<g.count).map(g=>`${g.title.split(' · ').at(-1)} ${value[g.id]?.length??0}/${g.count}`)})).filter(x=>x.missing.length);
     const change=(id:string,ids:string[])=>{const result=changeSelection(character,catalog,value,id,ids);onChange(result.value);if(result.promoted.length)setNotice(`已改為始終準備：${result.promoted.join('、')}。法術仍保留，新來源與免費施放資格會一併記錄；釋出的職業準備名額可另選法術。`);else if(id.endsWith('/list'))setNotice(result.removed.length?`已切換法術清單，清除不適用的舊選擇：${result.removed.join('、')}。請補選空出的名額。`:'已切換法術清單，仍符合資格的選擇已保留。');};
     return <section aria-label="成長選擇" className="my-4">
-    <div className="mb-3 flex items-baseline justify-between gap-3 border-b border-border pb-2"><h2 className="font-cjk text-body font-bold text-gold">成長選擇</h2><span className="text-small text-text-secondary">{complete} / {visible.length} 項完成</span></div>
+    <div className="mb-3 flex items-baseline justify-between gap-3 border-b border-border pb-2"><h2 className="font-cjk text-body font-bold text-gold">成長選擇</h2><span className="text-small text-text-secondary">選項完成 {complete} / {visible.length}</span></div>
     <p className="mb-3 text-small leading-relaxed text-text-secondary">點選項目即可選取，再點一次取消。已選內容留在原位。既有法術選入名額後會歸到該來源，其他手動與自創內容會保留。{context === 'creation' && '職業起始組合會自動穿戴護甲並啟用武器，之後可在物品頁調整。'}</p>
     {catalog.spellError && <p role="alert" className="mb-3 text-small text-danger">{catalog.spellError}</p>}
     {catalog.spells.some(s=>s.homebrew) && <p className="mb-3 text-small text-text-secondary">法術清單包含自創收藏；環數仍須符合目前名額，使用資格請先與 DM 確認。</p>}
     {character.classNameEn==='Bard'&&character.level>=10&&<aside className="mb-3 border-l-2 border-gold pl-3 text-small"><strong className="text-gold">魔法奧祕 · 10 級已解鎖</strong><p className="text-text-secondary">新增或替換的已備法術可從詩人、牧師、德魯伊、法師清單選擇，共用已備名額。每次升級可替換 1 個舊法術。</p><a href="#choice-prepared" className="inline-flex min-h-11 items-center text-gold underline">前往已備法術選擇</a></aside>}
-    {always.size>0&&<p role="status" className="mb-3 text-small text-gold">目前已準備 {(value.prepared?.length??0)+always.size} 個法術：一般準備 {value.prepared?.length??0} 個 ＋ 始終準備 {always.size} 個（不占名額）。{character.classNameEn==='Ranger'?'獵人印記不占名額，請選滿一般已備法術。':'空出的名額可稍後補選，原有法術仍可施放。'}</p>}
+    {(preparation.cap > 0 || preparation.total > 0) && <p role="status" className="mb-3 text-small text-gold">
+      已準備 {preparation.total} 個：一般 {preparation.ordinary} / {preparation.cap} 個 ＋ 始終準備 {preparation.alwaysPrepared} 個（不占一般名額）；戲法 {preparation.cantrips} 個（另計）
+      {preparation.ordinary < preparation.cap && <span className="block">還可準備 {preparation.cap - preparation.ordinary} 個一般法術。</span>}
+    </p>}
     {groups.some(g=>g.id.startsWith('background-origin/')&&g.id.endsWith('/list'))&&<p className="mb-2 text-small text-text-secondary">{groups.some(g=>g.id==='human-origin/list')?'背景與人類專長各自授予一組法術新手，都需要分別選擇施法屬性、2 個戲法與 1 個一環法術。':'背景法術新手還需選擇施法屬性、2 個戲法與 1 個一環法術。'}完成數包含這些細項。</p>}
     {originHints.map(h=><p key={h.label} className="mb-1 text-small text-gold">{h.label}尚缺：{h.missing.join('、')}</p>)}
     {groups.filter(g=>g.legacyDuplicateIds?.length).map(g=><label key={g.id} className="mb-3 flex min-h-11 items-start gap-2 border-l-2 border-gold pl-3 text-small text-text-secondary"><input type="checkbox" className="mt-1" checked={g.legacyDuplicateIds!.every(id=>value[`keep-duplicate:${g.id}`]?.includes(id))} onChange={e=>onChange({...value,[`keep-duplicate:${g.id}`]:e.target.checked?g.legacyDuplicateIds!:[]})}/><span>{g.title}：沒有其他可選戲法。保留既有重複選擇並允許保存（不同戲法總數不會增加；不消耗替換額度）。</span></label>)}
@@ -39,13 +60,14 @@ export function ChoiceEditor({ character, catalog, value: rawValue, onChange, co
     {historical.length>0&&<details className="mt-3 border-t border-border text-small"><summary className="min-h-11 cursor-pointer py-3 text-text-secondary">先前已完成的選擇 · {historical.length} 項</summary>{historical.map(renderGroup)}</details>}
   </section>;
 }
-function Group({ group: g, character: c, value, onChange, context, issues }: {
+function Group({ group: g, character: c, value, onChange, context, issues, preparation }: {
     group: ChoiceGroup;
     character: Character;
     value: string[];
     onChange: (v: string[]) => void;
     context: ChoiceContext;
     issues: string[];
+    preparation?: ReturnType<typeof previewPreparation> & { manualIds: Set<string> };
 }) {
     const [search, setSearch] = useState('');
     const [open, setOpen] = useState(false);
@@ -54,18 +76,27 @@ function Group({ group: g, character: c, value, onChange, context, issues }: {
     const locked = g.kind!=='form' && !issues.length && before.length >= g.count && !limit && before.every(id => value.includes(id) && g.options.some(o => o.id === id && !o.disabledReason));
     const available: ChoiceGroup['options'] = [...g.options, ...value.filter(id => g.kind !== 'form' && !g.options.some(o => o.id === id)).map(id => ({ id, name: '已選項目需重新確認', detail: '名額或前置條件已改變，請取消後重選。' }))];
     const matches = available.filter(o => `${o.name} ${o.id} ${o.detail ?? ''}`.toLowerCase().includes(search.toLowerCase()));
+    const full = (id: string) => {
+      if (g.count === 1 && (!preparation || value.length)) return false;
+      if (value.length >= g.count) return true;
+      return !!preparation && preparation.ordinary >= preparation.cap && !preparation.manualIds.has(id);
+    };
     const toggle = (id: string) => onChange(value.includes(id) ? value.filter(v => v !== id) : g.count === 1 ? [id] : [...value, id]);
-    const preview = value.map(v => g.kind === 'form' ? formName(v) : g.options.find(o => o.id === v)?.name ?? '待確認項目').join('、');
+    const picked = value.map(v => g.kind === 'form' ? formName(v) : g.options.find(o => o.id === v)?.name ?? '待確認項目').join('、');
+    const preview = [...(preparation?.manual.map(s => s.name) ?? []), picked].filter(Boolean).join('、');
     return <div id={`choice-${g.id}`} className="scroll-mt-4 py-1">
-    <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-11 w-full items-center gap-2 text-left"><span aria-hidden className="text-gold">{open ? '▾' : '▸'}</span><span className="min-w-0 flex-1"><span className="text-ui font-semibold text-text-primary">{g.title}</span><span className="ml-2 text-small text-text-secondary">{preview || '尚未選擇'}</span></span><span className={`shrink-0 text-small ${issues.length ? 'text-text-secondary' : 'text-gold'}`}>{g.id==='prepared'?`一般 ${value.length} · 上限 ${g.count}`:`${value.length}/${g.count}`}</span></button>
+    <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-11 w-full items-center gap-2 text-left"><span aria-hidden className="text-gold">{open ? '▾' : '▸'}</span><span className="min-w-0 flex-1"><span className="text-ui font-semibold text-text-primary">{g.title}</span><span className="ml-2 text-small text-text-secondary">{preview || '尚未選擇'}</span></span><span className={`shrink-0 text-small ${issues.length ? 'text-text-secondary' : 'text-gold'}`}>{preparation ? `一般 ${preparation.ordinary} / ${preparation.cap}` : `${value.length}/${g.count}`}</span></button>
     {open && <div className="pb-3 pl-5">
+      {!!preparation?.manual.length && <p className="mb-2 text-small text-text-secondary">
+        已計入手動準備的 {preparation.manual.length} 個法術。勾選同一法術會改由職業管理，不會重複計算。
+      </p>}
       {g.detail && <p className="mb-2 text-small text-text-secondary">{g.detail}</p>}
       {locked ? <p className="text-small text-text-secondary">已完成。{g.replace ? `可在${g.replace.when === 'level' ? '下次升級' : g.replace.when === 'long' ? '長休' : '短休或長休'}後替換。` : '此為取得時的固定選擇。'}</p> : <>
         {before.length > 0 && limit > 0 && <p className="mb-2 text-small text-section-label">本次可替換 {limit >= 99 ? '整份清單' : `${limit} 項`}。請先取消舊項目，再選新項目。</p>}
         {g.kind === 'form' ? <FormPicker value={value} onChange={onChange} count={g.count} level={c.level}/> : <>
           {g.options.length > 8 && <input aria-label={`搜尋${g.title}`} placeholder="搜尋名稱…" value={search} onChange={e => setSearch(e.target.value)} className="mb-2 min-h-11 w-full rounded-chip border border-border bg-surface-2 px-3 text-ui text-text-primary"/>}
           <div className="max-h-72 overflow-y-auto rounded-chip border border-border-2 divide-y divide-border-2">
-            {matches.map(o => <div key={o.id} className={`relative ${value.includes(o.id) ? 'bg-gold/10' : ''}`}><label className={`flex min-h-11 cursor-pointer items-start gap-2 px-3 py-2 ${o.description ? 'pr-24' : ''}`}><input type="checkbox" className="mt-1 size-4 shrink-0 accent-gold" checked={value.includes(o.id)} disabled={!value.includes(o.id) && (!!o.disabledReason || (value.length >= g.count && g.count !== 1))} onChange={() => toggle(o.id)}/><span className="min-w-0 text-ui text-text-primary">{o.name}{o.detail && <span className="mt-0.5 block text-small text-text-secondary">{o.detail}</span>}{o.priceCp !== undefined && <span className="mt-1 block"><CoinAmount cp={o.priceCp} goldOnly/></span>}{o.disabledReason && <span className="block text-small text-section-label">{o.disabledReason}</span>}</span></label>{o.description && <details className="px-3 text-small text-text-secondary"><summary className="absolute right-3 top-0 inline-flex min-h-11 cursor-pointer items-center text-gold">查看效果</summary><p className="whitespace-pre-wrap pb-2 text-ui leading-relaxed text-text-primary">{o.description}</p></details>}</div>)}
+            {matches.map(o => <div key={o.id} className={`relative ${value.includes(o.id) ? 'bg-gold/10' : ''}`}><label className={`flex min-h-11 cursor-pointer items-start gap-2 px-3 py-2 ${o.description ? 'pr-24' : ''}`}><input type="checkbox" className="mt-1 size-4 shrink-0 accent-gold" checked={value.includes(o.id)} disabled={!value.includes(o.id) && (!!o.disabledReason || full(o.id))} onChange={() => toggle(o.id)}/><span className="min-w-0 text-ui text-text-primary">{o.name}{o.detail && <span className="mt-0.5 block text-small text-text-secondary">{o.detail}</span>}{o.priceCp !== undefined && <span className="mt-1 block"><CoinAmount cp={o.priceCp} goldOnly/></span>}{o.disabledReason && <span className="block text-small text-section-label">{o.disabledReason}</span>}</span></label>{o.description && <details className="px-3 text-small text-text-secondary"><summary className="absolute right-3 top-0 inline-flex min-h-11 cursor-pointer items-center text-gold">查看效果</summary><p className="whitespace-pre-wrap pb-2 text-ui leading-relaxed text-text-primary">{o.description}</p></details>}</div>)}
             {!matches.length && <p className="p-3 text-small text-text-secondary">目前沒有候選項目。法術書或前置選擇完成後會出現；若內容庫離線，請稍後重試。</p>}
           </div>
         </>}
