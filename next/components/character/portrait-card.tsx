@@ -1,17 +1,11 @@
+import styles from './portrait-card.module.css';
 import { ClassIcon } from '@/components/ui/class-icon';
 import type { Character } from '@/lib/domain/character';
 import { CustomBadge } from './custom-badge';
 
 /**
- * 立繪卡：角色頁最具識別度的元件。
- *
- * 規格逐項對照 Flutter 端 overview_tab 的 `_heroCard`：
- * - 4:5 比例、最大寬 420px、置中
- * - 三段垂直漸層底（#2E2418 → #1E160C → #14110C）＋ border 框、16px 圓角
- * - 立繪以 cover 填滿，套用持久化的取景（scale 與中心點）
- * - 底部由中段起的黑色漸層遮罩，確保文字可讀
- * - 文字自底部起：職業列（13px 字距 2 金色）／名稱（44px w700 白）／
- *   英文名（Cinzel 16px 字距 8 白 70%）／背景·陣營·信仰（14px 白 85%）
+ * 遮罩只套在圖片層，避免角色文字和換圖按鈕一起淡出。
+ * 原本的封面保留佔位與透明邊線，圖片向欄內留白延伸，不推動文字或下方資料。
  */
 export function PortraitCard({
   c,
@@ -26,8 +20,10 @@ export function PortraitCard({
   const objectPosition = `${c.portraitCenterX * 100}% ${c.portraitCenterY * 100}%`;
 
   return (
-    <div className="mx-auto w-full max-w-[420px]">
-      <div className="relative isolate aspect-square overflow-hidden rounded-character-header border border-border bg-linear-to-b from-[#2E2418] via-[#1E160C] to-[#14110C] medium:aspect-4/5">
+    <div className={styles.frame}>
+      <div className="relative isolate mx-auto aspect-square w-full max-w-[420px] border border-transparent medium:aspect-4/5">
+        <div className={styles.artwork}>
+          <div className="absolute left-0 top-0 aspect-square w-full medium:aspect-4/5">
         {c.portraitUrl ? (
           // 立繪為 Supabase Storage 的任意外部 URL，且需要 object-position
           // 取景；next/image 的最佳化在此無用武之地（來源已是壓縮好的上傳圖），
@@ -49,8 +45,10 @@ export function PortraitCard({
           />
         )}
 
-        {/* 底部漸層：自中段開始加深，確保文字可讀。 */}
-        <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-transparent from-50% to-black/80" />
+          </div>
+          {/* 遮罩跟著放大的圖片邊界，文字與操作留在原本的座標。 */}
+          <div className={styles.scrim} />
+        </div>
 
         {/* z-10 不可省：下方的文字層同為 absolute inset-0 且在 DOM 中較後，
             沒有 z-index 時會疊在按鈕上把點擊吃掉——按鈕看得到卻按不動。
@@ -69,7 +67,7 @@ export function PortraitCard({
           </button>
         )}
 
-        <div className="absolute inset-0 flex flex-col justify-end p-5">
+        <div className={`${styles.caption} absolute inset-0 flex flex-col justify-end p-5`}>
           {(c.className || c.subclass) && (
             <p className="text-ui tracking-[2px] text-gold">
               <ClassIcon name={c.classNameEn || c.className} className="mr-1.5 size-4" />
@@ -83,16 +81,16 @@ export function PortraitCard({
               {c.customSubclass && <CustomBadge className="ml-1.5" />}
             </p>
           )}
-          <h1 className="mt-1.5 text-[36px] font-bold leading-[1.05] text-white medium:text-[44px]">
+          <h1 className="mt-1.5 text-[36px] font-bold leading-[1.05] text-text-primary medium:text-[44px]">
             {c.name}
           </h1>
           {c.nameEn && (
-            <p className="font-display text-body tracking-[8px] text-white/70">
+            <p className="font-display text-body tracking-[8px] text-text-secondary">
               {c.nameEn.toUpperCase()}
             </p>
           )}
           {(c.background || c.alignment || c.deity) && (
-            <p className="mt-2.5 text-body text-white/85">
+            <p className="mt-2.5 text-body text-text-primary">
               {c.background}
               {c.backgroundIsCustom && <CustomBadge className="ml-1.5" />}
               {/* 徽章是元素，不能再用 join(' · ')——分隔符改由各項自帶。 */}

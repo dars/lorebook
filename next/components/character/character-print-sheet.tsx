@@ -12,7 +12,8 @@ import { attackEntries } from '@/lib/rules/attacks';
 import { spellPreparationSummary } from '@/lib/rules/spell-preparation';
 import { COIN_SPECS, CoinIcon } from './coins';
 import { CharacterSessionTracker } from './character-session-tracker';
-import { PrintMarks, WriteLine } from './print-fields';
+import { PrintFrame, PrintMarks, WriteLine } from './print-fields';
+import { ClassIcon } from '@/components/ui/class-icon';
 import styles from './character-print.module.css';
 
 const ABILITIES = [
@@ -40,8 +41,8 @@ export function CharacterPrintSheet({ c }: { c: Character }) {
       <div className={styles.identity} data-has-portrait={!!c.portraitUrl || undefined}>
       <div>
       <header className={styles.header}>
-        <div><p>LOREBOOK · 跑團角色卡</p><h1>{c.name}</h1>{c.nameEn && <p>{c.nameEn}</p>}</div>
-        <strong>{c.className} · {c.level} 級{c.subclass && <small>{c.subclass}</small>}</strong>
+        <div><p className={styles.eyebrow}>LOREBOOK · 冒險者卷宗</p><h1>{c.name}</h1>{c.nameEn && <p>{c.nameEn}</p>}</div>
+        <strong><ClassIcon name={c.className} className={styles.classEmblem} />{c.className} · {c.level} 級{c.subclass && <small>{c.subclass}</small>}</strong>
       </header>
       <dl className={styles.facts}>
         {[
@@ -66,22 +67,28 @@ export function CharacterPrintSheet({ c }: { c: Character }) {
       </div>
 
       <Section title="戰鬥數值">
-        <dl className={styles.stats}>{stats.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <dl className={styles.stats}>{stats.map(([label, value], i) => <div key={label} className={styles.statBadge}>
+          <PrintFrame shape={i === 0 ? 'shield' : 'cut'} />
+          <dt>{label}</dt><dd>{value}</dd>
+        </div>)}</dl>
         <p className={styles.meta}>護甲：{ac.label} · HP 上限 {equipmentStats(c).maxHp} · 空白欄可手寫更新，數值以匯出時為起始值。</p>
       </Section>
 
       <Section title="屬性與豁免">
-        <table className={styles.abilities}>
-          <thead><tr><th>屬性</th>{ABILITIES.map(([, cn, en]) => <th key={en}>{cn}<small>{en}</small></th>)}</tr></thead>
-          <tbody>
-            <tr><th>屬性值</th>{ABILITIES.map(([key]) => <td key={key}>{equipmentStats(c).abilityScores[key].score}</td>)}</tr>
-            <tr><th>調整值</th>{ABILITIES.map(([key]) => <td key={key}>{sign(equipmentStats(c).abilityScores[key].modifier)}</td>)}</tr>
-            <tr><th>豁免</th>{ABILITIES.map(([key]) => {
-              const score = equipmentStats(c).abilityScores[key];
-              return <td key={key}>{score.proficientSave ? '● ' : ''}{sign(effectiveSavingThrow(c, key))}</td>;
-            })}</tr>
-          </tbody>
-        </table>
+        <div className={styles.abilities}>
+          {ABILITIES.map(([key, cn, en]) => {
+            const score = equipmentStats(c).abilityScores[key];
+            return <div key={key} className={styles.abilityCard} data-print-ability={key}>
+              <div className={styles.abilityBadge}>
+                <PrintFrame shape="hex" />
+                <h3>{cn}<small>{en}</small></h3>
+                <div className={styles.abilityModifier}><small>調整值</small><strong>{sign(score.modifier)}</strong></div>
+                <p className={styles.abilityScore}>屬性值 <b>{score.score}</b></p>
+              </div>
+              <p className={styles.abilitySave}>{score.proficientSave ? '●' : '○'} 豁免 <b>{sign(effectiveSavingThrow(c, key))}</b></p>
+            </div>;
+          })}
+        </div>
         <p className={styles.meta}>● 表示熟練</p>
         {EQUIPMENT_ABILITIES.filter(([key]) => abilityEquipmentSources(c, key).length).map(([key, name]) => <p key={key} className={styles.meta}>{name}：基礎 {c.abilityScores[key].score} · {abilityEquipmentSources(c, key).join('、')}</p>)}
       </Section>
@@ -115,6 +122,7 @@ export function CharacterPrintSheet({ c }: { c: Character }) {
       <CharacterSessionTracker c={c} />
 
       <div className={styles.referencePage}>
+      <header className={styles.pageHeader}><h2>行囊與傳承</h2><span>{c.name} · {c.className} {c.level} 級</span></header>
       <Section title="語言與工具熟練"><p>語言：{c.languages.join('、') || '—'}</p><p>工具：{c.toolProficiencies.join('、') || '—'}</p></Section>
       <Section title="財富與裝備">
         <p className={styles.meta}>金錢與數量為起始值；空欄供記錄目前餘額、數量或裝備狀態。</p>

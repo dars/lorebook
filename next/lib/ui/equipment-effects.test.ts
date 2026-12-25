@@ -13,6 +13,9 @@ const fixture = () => Character.parse({ id: 'ui', name: '測試角色', proficie
   equipment: [Equipment.parse({ name: '食人魔力量護手', itemType: 'gear', equipped: true, requiresAttunement: true, attuned: true, effects: [{ kind: 'abilityFloor', ability: 'str', value: 19 }] })],
 });
 
+const printedAbility = (html: string, key: 'str' | 'dex') =>
+  html.split(`data-print-ability="${key}"`)[1].split('data-print-ability=')[0];
+
 describe('裝備效果呈現', () => {
   it('一般裝備有明確穿戴入口，唯讀版本只有狀態與效果', () => {
     const c = fixture();
@@ -31,7 +34,7 @@ describe('裝備效果呈現', () => {
     expect(html).toContain('食人魔力量護手');
     expect(html).toContain('+6');
     const printed = renderToStaticMarkup(createElement(CharacterPrintSheet, { c }));
-    expect(printed).toContain('<td>19</td>');
+    expect(printedAbility(printed, 'str')).toContain('屬性值 <b>19</b>');
     expect(printed).toContain('力量：基礎 14');
     expect(printed).toContain('力量至少 19');
     expect(printed).toContain('<td>+6</td>');
@@ -55,7 +58,8 @@ describe('裝備效果呈現', () => {
     expect(html).toMatch(/力量豁免<\/span><span[^>]*>\+7<\/span>/);
     expect(html).toMatch(/敏捷豁免<\/span><span[^>]*>\+3<\/span>/);
     const printed = renderToStaticMarkup(createElement(CharacterPrintSheet, { c }));
-    expect(printed).toContain('<th>豁免</th><td>● +7</td><td>+3</td>');
+    expect(printedAbility(printed, 'str')).toContain('● 豁免 <b>+7</b>');
+    expect(printedAbility(printed, 'dex')).toContain('○ 豁免 <b>+3</b>');
     expect(printed).toContain('所有豁免 +1');
     const editor = renderToStaticMarkup(createElement(ItemEditor, { open: true, initial: c.equipment[1], onClose: () => {}, onSave: () => {} }));
     expect(editor).toContain('value="saveBonus" selected=""');

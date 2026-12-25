@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { CharacterPrintSheet } from '@/components/character/character-print-sheet';
+import { equipmentStats, effectiveSavingThrow } from '@/lib/rules/equipment-effects';
 import { PrintMarks } from '@/components/character/print-fields';
 import { DEMO_CHARACTERS } from '@/lib/demo/characters';
 
@@ -32,6 +33,21 @@ describe('紙本跑團角色卡', () => {
     expect(html).not.toContain('data-print-track="1 環法術位"');
     expect(html).not.toContain('PRIVATE_JOURNAL');
     expect(html).toMatch(/生命骰（d\d+）已用/);
+  });
+
+  it('六個屬性徽章保留裝備生效後的分數、調整值與豁免熟練', () => {
+    const c = structuredClone(DEMO_CHARACTERS[0]);
+    const html = renderToStaticMarkup(createElement(CharacterPrintSheet, { c }));
+    const sign = (n: number) => n >= 0 ? `+${n}` : `${n}`;
+    for (const key of ['str', 'dex', 'con', 'int_', 'wis', 'cha'] as const) {
+      const score = equipmentStats(c).abilityScores[key];
+      const badge = html.split(`data-print-ability="${key}"`)[1].split('data-print-ability=')[0];
+      expect(badge).toContain(`<strong>${sign(score.modifier)}</strong>`);
+      expect(badge).toContain(`屬性值 <b>${score.score}</b>`);
+      expect(badge).toContain(`${score.proficientSave ? '●' : '○'} 豁免 <b>${sign(effectiveSavingThrow(c, key))}</b>`);
+    }
+    expect(html).toContain('冒險者卷宗');
+    expect(html).toContain('行囊與傳承');
   });
 
   it('大額與零上限資源改用手寫數字，不產生無限勾記格', () => {

@@ -1,0 +1,54 @@
+.frame {
+  width: 100%;
+  container-type: inline-size;
+}
+
+/* 圖片畫布比原封面最多寬 28%，但不超過左欄可用空間。
+   內層維持原比例並靠上，讓放大後的頭頂不被置中裁切；只在原封面底緣收尾。 */
+.artwork {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: min(128%, 100cqw);
+  transform: translateX(-50%);
+  overflow: hidden;
+  pointer-events: none;
+  mask-image:
+    linear-gradient(to right, transparent, black 5%, black 95%, transparent),
+    linear-gradient(to bottom, transparent, black 2%, black 88%, transparent);
+  mask-composite: intersect;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* 只在下段襯托文字，避免胸口以下整片被遮掉、看起來像縮小圖片。 */
+  background: linear-gradient(
+    to bottom,
+    transparent 72%,
+    color-mix(in srgb, var(--color-surface-0) 40%, transparent) 88%,
+    color-mix(in srgb, var(--color-surface-0) 85%, transparent) 96%,
+    var(--color-surface-0) 100%
+  );
+}
+
+/* 用文字周圍的小範圍陰影補強辨識，不再靠大片遮罩壓暗人物。 */
+.caption {
+  text-shadow: 0 1px 2px var(--color-surface-0), 0 0 4px var(--color-surface-0);
+}
+
+/* 淺色主題的深色文字需要淺底，避免以白色光暈描邊影響閱讀。 */
+:global(:root[data-theme='light']) .caption {
+  text-shadow: none;
+}
+
+:global(:root[data-theme='light']) .scrim {
+  background: linear-gradient(
+    to bottom,
+    transparent 45%,
+    color-mix(in srgb, var(--color-surface-0) 94%, transparent) 73%,
+    var(--color-surface-0) 100%
+  );
+}
