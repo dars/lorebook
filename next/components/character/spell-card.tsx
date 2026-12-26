@@ -1,5 +1,7 @@
 'use client';
-import { spellCombat } from '@/lib/catalog/spell-combat';
+import { useState } from 'react';
+import { previewAt, previewSlots } from '@/lib/rules/upcast';
+import { spellCombat, type SpellCombat } from '@/lib/catalog/spell-combat';
 import { spellSummary } from '@/lib/rules/spell-summary';
 import { effectiveAbility } from '@/lib/rules/equipment-effects';
 
@@ -54,7 +56,17 @@ export function SpellCard({
     : display.description;
   const lifeBonus=character&&!spell.homebrewId&&/^(?:Mass )?(?:Cure Wounds|Healing Word|Prayer of Healing|Heal)$/.test(row?.nameEn ?? spell.nameEn)?discipleHealingBonus(character,spell.level):0;
   const summary = character ? spellSummary(character, spell, damage, description) : null;
+  const slots = character ? previewSlots(character, row) : [];
+  const preview = character && row && slots.length > 0 && (
+    <SlotPreview key={row.id} character={character} spell={spell} row={row} slots={slots} life={lifeBonus > 0} />
+  );
   const active = character?.concentrationSpell === spell.name;
+  const concentrationAction = combat && interactive && character && spell.concentration && (
+    <button type="button" className="mb-2 min-h-11 rounded-chip border border-gold-dim px-3 text-ui text-gold"
+      onClick={() => characterActions.setConcentration(active ? null : spell.name)}>
+      {active ? '結束專注' : character.concentrationSpell ? `改為專注此法術（結束「${character.concentrationSpell}」）` : '開始專注'}
+    </button>
+  );
   const range = spell.range ? withGridSquares(spell.range) : null;
   return (
     <> <EntryCard
@@ -72,12 +84,7 @@ export function SpellCard({
           )}
         </span>
       )}
-      expandedAction={combat && interactive && character && spell.concentration && (
-        <button type="button" className="mb-2 min-h-11 rounded-chip border border-gold-dim px-3 text-ui text-gold"
-          onClick={() => characterActions.setConcentration(active ? null : spell.name)}>
-          {active ? '結束專注' : character.concentrationSpell ? `改為專注此法術（結束「${character.concentrationSpell}」）` : '開始專注'}
-        </button>
-      )}
+      expandedAction={preview || concentrationAction ? <>{preview}{concentrationAction}</> : null}
       meta={summary ? summary.meta : range}
       metaArrow={!summary && !!range}
       value={summary ? summary.value : damage}
@@ -92,5 +99,46 @@ export function SpellCard({
     {(spell.alwaysPrepared||lifeBonus>0)&&<div className="flex flex-wrap gap-2 px-3 pb-2 text-small text-gold">{spell.alwaysPrepared&&<span>始終準備 · 不占名額</span>}{lifeBonus>0&&<span>生命門徒：使用 {spell.level} 環法術位額外 +{lifeBonus} HP</span>}</div>}
     {interactive&&character&&!spell.homebrewId&&(spell.nameEn==='Mage Armor'||spell.name==='法師護甲')&&<div className="px-3 pb-2"><button type="button" aria-pressed={character.mageArmorActive} disabled={wearingArmor(character)} onClick={()=>characterActions.setMageArmor(!character.mageArmorActive)} className="min-h-11 text-small text-gold disabled:opacity-40">{character.mageArmorActive?'結束法師護甲':wearingArmor(character)?'著甲中無法啟用':'啟用法師護甲 · AC 13＋敏捷'}</button><p className="text-small text-text-secondary">記錄施放在自己身上的效果，持續 8 小時；{spell.castingSources?.some(s=>s.free==='atWill')?'最低環施放不消耗法術位。':'若使用法術位施放，請另行扣除。'}</p></div>}
     </>
+  );
+}
+
+// 僅在卡片展開時掛載。收合即清除選擇，試算狀態不進角色存檔。
+function SlotPreview({ character, spell, row, slots, life }: {
+  character: Character;
+  spell: Spell;
+  row: SpellCombat;
+  slots: Character['spellSlots'];
+  life: boolean;
+}) {
+  const [selected, select] = useState(slots[0].level);
+  const level = slots.some(s => s.level === selected) ? selected : slots[0].level;
+  const result = previewAt(character, spell, row, level);
+  if (!result) return null;
+  return (
+    <section aria-label="升環試算" className="mb-3 border-b border-border pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-1 text-small">
+        <span className="font-semibold text-gold">升環試算</span>
+        <span className="text-text-secondary">剩餘／總數 · 不扣法術位</span>
+      </div>
+      <div className="my-2 grid grid-cols-[repeat(auto-fit,minmax(3.25rem,1fr))] gap-1.5">
+        {slots.map(slot => {
+          const left = Math.max(0, slot.total - slot.used);
+          const chosen = level === slot.level;
+          return (
+            <button key={slot.level} type="button" aria-pressed={chosen} onClick={() => select(slot.level)}
+              className={`min-h-11 rounded-chip border py-1 text-ui tabular-nums ${chosen
+                ? 'border-gold bg-gold/10 text-gold' : 'border-border bg-surface-1 text-text-primary hover:border-gold-dim'}`}>
+              {slot.level} 環
+              <span className={`block text-small ${left ? 'text-text-secondary' : 'text-text-light'}`}>{left}/{slot.total}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div aria-live="polite" aria-atomic="true" className="break-words">
+        <p className="font-semibold text-gold">{level} 環 · {result.value}</p>
+        {result.breakdown && <p className="mt-1 text-small text-text-secondary">{result.breakdown}</p>}
+        {life && <p className="mt-1 text-small text-text-secondary">生命門徒另加 +{discipleHealingBonus(character, level)} HP（使用法術位時）</p>}
+      </div>
+    </section>
   );
 }

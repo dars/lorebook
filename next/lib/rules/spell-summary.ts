@@ -16,7 +16,7 @@ const saveNames: Record<string, string> = {
 
 const signed = (n: number) => n < 0 ? String(n) : `+${n}`;
 
-function effectText(effect: SpellEffect, modifier: number | undefined, override?: string) {
+export function effectText(effect: SpellEffect, modifier: number | undefined, override?: string) {
   let roll = override || effect.roll;
   if (effect.modifier && !override) {
     if (modifier === undefined) roll += roll ? '＋施法調整值' : '施法調整值';
@@ -54,13 +54,18 @@ function catalogSummary(row: SpellCombat, spell: Spell, damage: string, modifier
   return { meta: checks.join(' · '), value };
 }
 
-export function spellSummary(c: Character, spell: Spell, damage: string, description: string) {
+export function spellNumbers(c: Character, spell: Spell) {
   const stats = combatStats(c);
   const ability = (spell.spellAbility || c.spellcastingAbility || spell.castingSources?.find(s => s.ability)?.ability || '').toUpperCase();
   const modifier = stats.abilityScores[abilityKey(ability)]?.modifier;
   const separate = ability !== c.spellcastingAbility.toUpperCase() && modifier !== undefined;
   const hit = separate ? spellAttackFor(c.proficiencyBonus, modifier) + equipmentAttackBonus(c, 'spell') : stats.spellAttack;
   const dc = separate ? spellSaveDcFor(c.proficiencyBonus, modifier) + equipmentSpellDcBonus(c) : stats.spellDc;
+  return { ability, modifier, hit, dc };
+}
+
+export function spellSummary(c: Character, spell: Spell, damage: string, description: string) {
+  const { ability, modifier, hit, dc } = spellNumbers(c, spell);
   const row = spellCombat(spell);
   if (row) return catalogSummary(row, spell, damage, modifier, ability || hit ? hit : undefined, dc);
 
