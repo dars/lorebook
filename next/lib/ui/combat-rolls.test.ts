@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { CombatRolls } from '@/components/decision/decision-view';
-import { Character, Equipment } from '@/lib/domain/character';
+import { Character, CharacterFeature, Equipment } from '@/lib/domain/character';
 
 const card = () => Character.parse({
   id: 'rolls', name: '測試', initiative: -1,
@@ -10,9 +10,9 @@ const card = () => Character.parse({
     key, key === 'str' ? { score: 6, modifier: -2 } : { score: 8, modifier: -1 },
   ])),
 });
-const render = (c: Character, selected: string | null = null, input = '') =>
+const render = (c: Character, selected: string | null = null) =>
   renderToStaticMarkup(createElement(CombatRolls, {
-    c, selection: { selected, input, onSelect: () => {}, setInput: () => {} },
+    c, selection: { selected, onSelect: () => {} },
   })).replace(/<[^>]+>/g, '');
 
 it('非施法者只顯示先攻，施法者保留零命中加值', () => {
@@ -39,12 +39,31 @@ it('快捷按鈕只顯示先攻與法術命中，並跟隨裝備變動', () => {
   expect(render(c)).toBe('先攻-1法術命中+3');
 });
 
-it('骰面只接受 1 到 20 的整數，加值可為負值或零', () => {
+it('先攻說明只列生效的敏捷與警覺，不顯示骰面輸入', () => {
+  const c = card();
+  expect(render(c, '先攻')).toContain('敏捷調整值 -1');
+  c.initiative = 1;
+  expect(render(c, '先攻')).toContain('其他調整 +2 = +1');
+  c.features = [CharacterFeature.parse({ name: '警覺', nameEn: 'Alert', source: '專長' })];
+  expect(render(c, '先攻')).toContain('敏捷調整值 -1 · 警覺（熟練） +2 = +1');
+  const html = renderToStaticMarkup(createElement(CombatRolls, {
+    c, selection: { selected: '先攻', onSelect: () => {} },
+  }));
+  expect(html).not.toMatch(/<input|骰面/);
+});
+
+it('法術命中依施法屬性、熟練與生效裝備拆解，卸下後同步更新', () => {
   const c = card();
   c.spellcastingAbility = 'WIS';
-  expect(render(c, '先攻', '1')).toContain('-1 = 0');
-  expect(render(c, '法術命中', '20')).toContain('+0 = 20');
-  for (const value of ['0', '21', '1.5', 'abc']) {
-    expect(render(c, '先攻', value)).toContain('請輸入 1 到 20 的整數');
-  }
+  c.abilityScores.wis = { ...c.abilityScores.wis, score: 18, modifier: 4 };
+  c.proficiencyBonus = 3;
+  c.spellAttack = 7;
+  c.equipment = [Equipment.parse({ name: '護符', equipped: true, effects: [
+    { kind: 'attackBonus', scope: 'spell', value: 1 },
+  ] })];
+  expect(render(c, '法術命中')).toContain('感知調整值 +4 · 熟練 +3 · 裝備命中 +1 = +8');
+  c.equipment[0].equipped = false;
+  expect(render(c, '法術命中')).toContain('感知調整值 +4 · 熟練 +3 = +7');
+  c.spellcastingAbility = '';
+  expect(render(c, '法術命中')).toContain('角色卡法術命中 +7');
 });

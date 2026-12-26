@@ -21,7 +21,7 @@ import type { Character, CharacterFeature, ClassResource } from '@/lib/domain/ch
 import { matchesChoiceSpell } from '@/lib/spells/choice-catalog';
 import { choiceSpellLists, previewPreparation } from './choice-spells';
 import { choiceGroups, type ChoiceCatalog, type ChoiceGroup, type Selections } from './groups';
-import { LANGUAGES, TOOLS, originId, featOriginKey } from './options';
+import { LANGUAGES, TOOLS, originId, featOriginKey, hasAlert } from './options';
 import { automaticSpellNames, sameSpellName, normalizePreparedSelections } from './granted-spells';
 export type ChoiceContext = 'level' | 'backfill' | 'rest' | 'creation';
 export type ChoiceIssue = {
@@ -303,8 +303,7 @@ export function recalculateChoiceSkills(c: Character): Character {
         const prof = skill.proficient ? c.proficiencyBonus * (skill.expertise ? 2 : 1) : c.classNameEn === 'Bard' && c.level >= 2 ? Math.floor(c.proficiencyBonus / 2) : 0;
         return { ...skill, modifier: mod + prof + (boosted.includes(skill.nameEn) ? Math.max(1, wis) : 0) };
     });
-    const alert = c.features.some(f => !f.isCustom && originId(f.name, f.nameEn) === 'Alert') || Object.values(s).some(v => v.includes('Alert') || v.includes('Lessons of the First Ones:Alert'));
-    return { ...c, skills, passivePerception: 10 + (skills.find(v => v.nameEn === 'Perception' || v.name === '感知')?.modifier ?? wis), initiative: c.abilityScores.dex.modifier + (alert ? c.proficiencyBonus : 0) };
+    return { ...c, skills, passivePerception: 10 + (skills.find(v => v.nameEn === 'Perception' || v.name === '感知')?.modifier ?? wis), initiative: c.abilityScores.dex.modifier + (hasAlert(c) ? c.proficiencyBonus : 0) };
 }
 export function beginChoiceRest(c: Character, rest: 'short' | 'long'): Character {
     return { ...c, progression: { selections: { ...baseline(c) }, grantedSkills: c.progression?.grantedSkills ?? [], grantedTools: c.progression?.grantedTools ?? [], grantedLanguages: c.progression?.grantedLanguages ?? [], rest, restSpent: {} } };

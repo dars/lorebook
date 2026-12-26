@@ -1,4 +1,5 @@
 'use client';
+import { combatRollBreakdown } from '@/lib/rules/combat-rolls';
 import { equipmentStats, effectiveSavingThrow } from '@/lib/rules/equipment-effects';
 
 import {WarlockPowers} from './warlock-powers';
@@ -42,55 +43,34 @@ type Roll = { name: string; nameEn: string; value: number };
 function useRollSelection() {
   const [tab, setTab] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
-  const [input, setInput] = useState('');
-  const onSelect = (key: string | null) => {
-    setSelected(key);
-    setInput('');
-  };
-  return { tab, setTab, selected, onSelect, input, setInput };
+  return { tab, setTab, selected, onSelect: setSelected };
 }
 
 type RollSelection = ReturnType<typeof useRollSelection>;
 
-function RollResult({ roll, input, setInput }: Pick<RollSelection, 'input' | 'setInput'> & { roll: Roll }) {
-  const valid = /^(?:[1-9]|1[0-9]|20)$/.test(input);
+function RollResult({ roll }: { roll: Roll }) {
   return (
-    <div className="rounded-card border border-gold bg-gold/[0.06] px-3 py-2">
-      <div className="flex flex-wrap items-center justify-between gap-x-2">
-        <span className="text-ui text-text-primary">{roll.name}
-          <span className="ml-1.5 font-label text-eyebrow text-text-secondary">{roll.nameEn}</span>
-        </span>
-        <span className="text-small text-text-secondary">1d20 <strong className="text-lg text-gold">{sign(roll.value)}</strong></span>
-      </div>
-      <div className="mt-1 flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-2 text-small text-text-secondary">
-          骰面
-          <input type="text" inputMode="numeric" autoComplete="off" placeholder="1–20"
-            aria-invalid={input !== '' && !valid}
-            className="min-h-11 w-16 rounded-chip border border-border bg-surface-0 text-center text-base text-text-primary focus:border-gold"
-            value={input} onChange={e => setInput(e.target.value)} />
-        </label>
-        <output className="text-body tabular-nums text-text-primary">
-          {valid ? <>{sign(roll.value)} = <strong className="text-xl text-gold">{Number(input) + roll.value}</strong></>
-            : input && <span className="text-small">請輸入 1 到 20 的整數</span>}
-        </output>
-      </div>
+    <div aria-live="polite" className="flex items-center justify-between gap-2 rounded-card border border-gold bg-gold/[0.06] px-3 py-2">
+      <span className="text-ui text-text-primary">{roll.name}
+        <span className="ml-1.5 font-label text-eyebrow text-text-secondary">{roll.nameEn}</span>
+      </span>
+      <strong className="shrink-0 text-2xl tabular-nums text-gold">{sign(roll.value)}</strong>
     </div>
   );
 }
 
-export function CombatRolls({ c, selection, check }: {
+export function CombatRolls({ c, selection }: {
   c: Character;
-  selection: Pick<RollSelection, 'selected' | 'onSelect' | 'input' | 'setInput'>;
-  check?: Roll;
+  selection: Pick<RollSelection, 'selected' | 'onSelect'>;
 }) {
-  const { selected, onSelect, input, setInput } = selection;
+  const { selected, onSelect } = selection;
   const stats = equipmentStats(c);
-  const rolls: Roll[] = [{ name: '先攻', nameEn: 'Initiative', value: stats.initiative }];
+  const rolls = [{ name: '先攻', value: stats.initiative }];
   if (c.spellcastingAbility || stats.spellAttack !== 0) {
-    rolls.push({ name: '法術命中', nameEn: 'Spell Attack', value: stats.spellAttack });
+    rolls.push({ name: '法術命中', value: stats.spellAttack });
   }
-  const current = rolls.find(r => r.name === selected) ?? check;
+  const current = rolls.find(r => r.name === selected);
+  const parts = current ? combatRollBreakdown(c, stats, current.name === '先攻' ? 'initiative' : 'spellAttack') : [];
   return (
     <>
       <div role="group" aria-label="先攻與法術命中加值" className="flex flex-wrap gap-2">
@@ -102,7 +82,12 @@ export function CombatRolls({ c, selection, check }: {
           </button>
         ))}
       </div>
-      {current && <div className="mt-2"><RollResult input={input} setInput={setInput} roll={current} /></div>}
+      {current && (
+        <p aria-live="polite" className="mt-1.5 px-1 text-small tabular-nums text-text-secondary">
+          {parts.map(({ label, value }) => `${label} ${sign(value)}`).join(' · ')}
+          {parts.length > 1 && <> = <strong className="text-gold">{sign(current.value)}</strong></>}
+        </p>
+      )}
     </>
   );
 }
@@ -531,7 +516,7 @@ function TempHpSheet({
  * 兩種版型共用選取鍵，切換寬度時仍能找到當下的項目。
  */
 function ChecksPanel({ c, desktop, selection }: { c: Character; desktop: boolean; selection: RollSelection }) {
-  const { selected, onSelect, input, setInput, tab, setTab } = selection;
+  const { selected, onSelect, tab, setTab } = selection;
   const tabs = ['能力', '豁免', '技能'];
 
   // 切頁時清掉選取。以 `分頁:名稱` 當鍵已避免跨頁誤選，但選取結果顯示在分頁
@@ -577,14 +562,8 @@ function ChecksPanel({ c, desktop, selection }: { c: Character; desktop: boolean
   const check = byTab[tab].find(row => selected === `${tab}:${row.name}`);
   return (
     <>
-      <div className="mb-2">
-        {desktop ? (
-          <CombatRolls c={c} selection={selection} check={check} />
-        ) : check && <RollResult input={input} setInput={setInput} roll={check} />}
-        {!check && (!desktop || !selected) && (
-          <p className="py-2 text-ui text-text-secondary">點選項目，輸入骰面計算 1d20 結果</p>
-        )}
-      </div>
+      {desktop && <div className="mb-2"><CombatRolls c={c} selection={selection} /></div>}
+      {check && <div className="mb-2"><RollResult roll={check} /></div>}
 
       <CharacterTabBar
         tabs={tabs}

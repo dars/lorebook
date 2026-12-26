@@ -49,12 +49,13 @@ export function effectiveAbility(c: Pick<Character, 'equipment' | 'abilityScores
   return score === base.score ? base : { ...base, score, modifier: abilityModifier(score) };
 }
 
+export const abilityKey = (code: string) => (code === 'INT' ? 'int_' : code.toLowerCase()) as EquipmentAbilityKey;
+
 /** 只回傳衍生欄位，不能把暫時的角色快照送進永久成長或同步。 */
 export function equipmentStats(c: Character) {
   const abilityScores = { ...c.abilityScores };
   const delta = (key: EquipmentAbilityKey) => abilityScores[key].modifier - c.abilityScores[key].modifier;
   for (const [key] of EQUIPMENT_ABILITIES) abilityScores[key] = effectiveAbility(c, key);
-  const abilityKey = (code: string) => (code === 'INT' ? 'int_' : code.toLowerCase()) as EquipmentAbilityKey;
   const selections = c.progression?.selections ?? {};
   const boosted = selections['divine-order']?.includes('Thaumaturge') ? ['Arcana', 'Religion']
     : selections['primal-order']?.includes('Magician') ? ['Arcana', 'Nature'] : [];

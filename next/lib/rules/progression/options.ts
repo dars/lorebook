@@ -1,3 +1,5 @@
+import type { Character } from '@/lib/domain/character';
+
 /** SRD 5.2.1 pp. 72–74, 87–88。中文為 Lorebook 摘譯。 */
 export type Option = {
     id: string;
@@ -62,3 +64,8 @@ export function originId(name: string, nameEn = ''): string {
     return '';
 }
 export const featOriginKey = (source: string, name: string) => `feat-origin-${source}-${name}`;
+
+export function hasAlert(c: Character) {
+    return c.features.some(f => !f.isCustom && originId(f.name, f.nameEn) === 'Alert') ||
+        Object.values(c.progression?.selections ?? {}).some(v => v.includes('Alert') || v.includes('Lessons of the First Ones:Alert'));
+}
