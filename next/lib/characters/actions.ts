@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
+import { writeExistingCharacter } from './write-existing';
 
 import type { Character } from '@/lib/domain/character';
 import { Character as CharacterSchema } from '@/lib/domain/character';
@@ -13,22 +13,12 @@ export async function updateCharacter(
 ): Promise<{ error: string | null }> {
   const parsed = CharacterSchema.safeParse(character);
   if (!parsed.success) return { error: '角色資料格式有誤' };
-  const c = parsed.data;
-
-  const supabase = await createClient();
-  const {data:{user}} = await supabase.auth.getUser();
-  if (!user) return {error:'需要登入'};
-  const { error } = await supabase
-    .from('user_characters')
-    .update({ name: c.name, class_name: c.className, level: c.level, data: c })
-    .eq('user_id', user.id)
-    .eq('id', c.id);
-
-  if (error) return { error: error.message };
+  const error = await writeExistingCharacter(await createClient(), parsed.data);
+  if (error) return { error };
   revalidatePath('/main', 'layout');
   revalidatePath('/character-select');
   revalidatePath('/character-choices');
-  redirect('/main/character');
+  return { error: null };
 }
 
 /**

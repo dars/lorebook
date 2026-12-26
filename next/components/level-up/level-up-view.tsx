@@ -14,6 +14,7 @@ import { useState, type ComponentProps } from 'react';
 import { ParchmentCard, SectionTitle } from '@/components/ui/decorations';
 import { AppLink } from '@/components/ui/app-link';
 import { updateCharacter } from '@/lib/characters/actions';
+import { useCharacterSave } from '@/lib/hooks/use-character-save';
 import { useFormDraft } from '@/lib/hooks/use-form-draft';
 import type { Character } from '@/lib/domain/character';
 import type { CatalogClassFeature, CatalogFeat, CatalogSubclass } from '@/lib/catalog/types';
@@ -301,7 +302,7 @@ function LevelUpForm({
     featMode !== 'asi' ||
     subclass !== null ||
     customSubclass !== null;
-  const { pending, accept, discard, clear } = useFormDraft({
+  const { pending, accept, discard, clear, checkpoint } = useFormDraft({
     key: `lorebook-draft-levelup-${initial.id}-${plan.targetLevel}`,
     value: {
       choiceSelections, deferChoices, hpMode, roll, asiMode, asiA, asiB, subclass, customSubclass,
@@ -339,19 +340,12 @@ function LevelUpForm({
   const newAutomatic = automaticSpellNames(choiceCharacter, effectiveSelections).filter(n=>!automaticSpellNames(initial, initial.progression?.selections??{}).some(old=>sameSpellName(old,n)));
   const conHpBonus = (preview.abilityScores.con.modifier - initial.abilityScores.con.modifier) * plan.targetLevel;
   const canSubmit = subclassReady && choiceReady && (subclassOnly || (featChoice.ready && hpReady && !featIssue));
-  const submit = async () => {
-    if (busy || !canSubmit) { setError(featIssue ?? '請完成本級必選項目。'); return; }
-    setBusy(true);
-    // 選用自訂子職時把整份定義快照進角色卡；SRD 子職維持 null。
-    const r = await updateCharacter(
+  const save = useCharacterSave({ clear, checkpoint }, setBusy, setError);
+  const submit = () => {
+    if (!canSubmit) { setError(featIssue ?? '請完成本級必選項目。'); return; }
+    return save(() => updateCharacter(
       backfillPaladin(customSubclass ? { ...preview, customSubclass } : preview),
-    );
-    if (r.error) {
-      setError(r.error);
-      setBusy(false);
-      return;
-    }
-    clear();
+    ));
   };
 
   return (

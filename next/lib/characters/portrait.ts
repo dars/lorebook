@@ -42,6 +42,7 @@ export async function compressPortrait(file: File): Promise<Blob> {
 export async function uploadPortrait(
   characterId: string,
   file: File,
+  overwrite = true,
 ): Promise<string> {
   const supabase = createClient();
   const {
@@ -54,8 +55,10 @@ export async function uploadPortrait(
 
   const { error } = await supabase.storage
     .from('portraits')
-    .upload(path, blob, { contentType: 'image/jpeg', upsert: true });
-  if (error) throw new Error(error.message);
+    .upload(path, blob, { contentType: 'image/jpeg', upsert: overwrite });
+  // 建角可能在圖片已上傳、角色尚未寫入時中斷。重送沿用該圖，不覆蓋既有角色圖。
+  const alreadyUploaded = !overwrite && (error?.statusCode === '409' || error?.status === 409);
+  if (error && !alreadyUploaded) throw new Error(error.message);
 
   const { data } = supabase.storage.from('portraits').getPublicUrl(path);
   // 固定路徑覆蓋制：版本參數讓 CDN 與瀏覽器快取失效。

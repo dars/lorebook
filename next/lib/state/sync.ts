@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 
-import type { Character } from '@/lib/domain/character';
+import { MISSING_CHARACTER, writeExistingCharacter } from '@/lib/characters/write-existing';
 import { createClient } from '@/lib/supabase/client';
 import { useCharacterStore } from './character-store';
 
@@ -19,23 +19,6 @@ import { useCharacterStore } from './character-store';
 
 const DEBOUNCE_MS = 3000;
 
-async function push(c: Character): Promise<string | null> {
-  const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if(!user)return '登入狀態已失效，請重新登入。';
-  // 提升欄位（name/class_name/level）與 data 一起寫，供清單查詢用；
-  // 主鍵是複合的 (user_id, id)，明確綁定目前登入者。
-  const { error } = await supabase.from('user_characters').upsert({
-    user_id: user.id,
-    id: c.id,
-    name: c.name,
-    class_name: c.className,
-    level: c.level,
-    data: c,
-  });
-  return error?.message ?? null;
-}
-
 // 同一張卡的推送串行化，避免較舊的 debounce 回應覆蓋成長流程的保存。
 let pendingPush: Promise<string | null> | null = null;
 export async function flushCharacterChanges(): Promise<string | null> {
@@ -43,7 +26,7 @@ export async function flushCharacterChanges(): Promise<string | null> {
     if (pendingPush) { const error = await pendingPush; if(error) return error; continue; }
     const snapshot = useCharacterStore.getState().character;
     if (!snapshot) return null;
-    pendingPush = push(snapshot).then(error => {
+    pendingPush = Promise.resolve().then(() => writeExistingCharacter(createClient(), snapshot)).then(error => {
       const store=useCharacterStore.getState();
       if(error)store.setSyncError(error);
       else if(store.character===snapshot)store.markSynced();
@@ -70,8 +53,9 @@ export function useCharacterSync(enabled = true) {
 
     const flush = () => flushCharacterChanges();
 
-    const unsub = useCharacterStore.subscribe((s) => {
-      if (!s.dirty) return;
+    const unsub = useCharacterStore.subscribe((s, previous) => {
+      // 回報錯誤本身也是一次 store 變更，不能因此每三秒重送已刪除的角色。
+      if (!s.dirty || (s.syncError === MISSING_CHARACTER && s.character === previous.character)) return;
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(flush, DEBOUNCE_MS);
     });

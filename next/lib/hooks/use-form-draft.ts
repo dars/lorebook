@@ -81,7 +81,8 @@ export function useFormDraft<T>({
     try { sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* 無痕模式可能不允許保存。 */ }
   };
   useEffect(() => {
-    if (!protectedDraft) return;
+    // 已確認成功到導頁完成之間仍可能重繪，不可把剛清掉的草稿寫回去。
+    if (!protectedDraft || (saving && cleared.current)) return;
     cleared.current = false;
     const persist = () => { try { sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* 保留離開提醒。 */ } };
     persist();

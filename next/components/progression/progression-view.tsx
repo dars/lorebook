@@ -7,6 +7,7 @@ import type { ChoiceCatalog, Selections } from '@/lib/rules/progression/groups';
 import { applyChoices, validateChoices, type ChoiceContext } from '@/lib/rules/progression/engine';
 import { ChoiceEditor } from './choice-editor';
 import { updateCharacter } from '@/lib/characters/actions';
+import { useCharacterSave } from '@/lib/hooks/use-character-save';
 import { useFormDraft } from '@/lib/hooks/use-form-draft';
 export function ProgressionView({ initial, catalog, context = 'backfill' }: {
     initial: Character;
@@ -17,20 +18,11 @@ export function ProgressionView({ initial, catalog, context = 'backfill' }: {
     const [busy, setBusy] = useState(false), [error, setError] = useState('');
     const { pending, accept, discard, clear, checkpoint } = useFormDraft({ key: `lorebook-progression-${initial.id}-${initial.level}-${context}`, value, saving:busy, active: JSON.stringify(value) !== JSON.stringify(initial.progression?.selections ?? {}) });
     const errors = validateChoices(initial, value, catalog, context, false);
-    const save = async () => { if(busy||errors.length)return; checkpoint(); setBusy(true); setError(''); try {
-        const result = await updateCharacter(applyChoices(initial, value, catalog, context, false));
-        if (result.error) {
-            setError(result.error);
-            setBusy(false);
-        }
-        else
-            clear();
-    }
-    catch (e) {
-        if (e instanceof Error && e.message.includes('NEXT_REDIRECT')) { clear(); throw e; }
-        setError(e instanceof Error ? e.message : '保存失敗，請重試。');
-        setBusy(false);
-    } };
+    const submit = useCharacterSave({ clear, checkpoint }, setBusy, setError);
+    const save = () => {
+        if (errors.length) return;
+        return submit(() => updateCharacter(applyChoices(initial, value, catalog, context, false)));
+    };
     return <main className="mx-auto w-full max-w-[800px] px-4 pb-12">
     <AppLink href="/main/character" className="inline-flex min-h-11 items-center text-small text-gold">‹ 返回角色</AppLink>
     <h1 className="font-cjk text-h2 text-text-primary">{context === 'rest' ? '休息後調整' : '補齊成長選擇'}</h1><p className="mt-2 text-small text-text-secondary">{initial.name} · {initial.className} {initial.level} 級。此頁不會提升等級或回復生命與資源；尚未選取的項目可以分次補齊。</p>

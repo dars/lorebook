@@ -49,6 +49,7 @@ import {
   TraitChip,
 } from './option-picker';
 import { PortraitPicker } from './portrait-picker';
+import { useCharacterSave } from '@/lib/hooks/use-character-save';
 import { useFormDraft } from '@/lib/hooks/use-form-draft';
 import { newCharacterId } from '@/lib/creation/id';
 import type { Spell } from '@/lib/domain/character';
@@ -90,7 +91,7 @@ export function CreateWizard({
   const [step, setStep] = useState(0);
   // 角色 id 一次產生後固定：角色圖要在建立前就以它為檔名上傳，每次 render
   // 重抽一個新的會讓圖與角色對不起來。
-  const [characterId] = useState(newCharacterId);
+  const [characterId, setCharacterId] = useState(newCharacterId);
   const [name, setName] = useState('');
   const [alignment, setAlignment] = useState('');
   // File 不進草稿——它序列化不進 localStorage，硬存只會得到一個空物件。
@@ -227,13 +228,13 @@ export function CreateWizard({
    * 那些會隨規則資料演進，存下來只會在資料更新後變成過期的快照。
    */
   const draft = {
-    choices, deferChoices, step, name, alignment, speciesCn, sizeChoice, classCn, bgCn,
+    characterId, choices, deferChoices, step, name, alignment, speciesCn, sizeChoice, classCn, bgCn,
     bonusMode, plus2, plus1, method, base,
     classSkills, speciesSkills, selCantrips, selSpells,
   };
   // 還沒動任何東西就不必保存，也不該攔截離開。
   const started = name.trim().length > 0 || speciesCn !== null || step > 0;
-  const { pending, accept, discard, clear } = useFormDraft({
+  const { pending, accept, discard, clear, checkpoint } = useFormDraft({
     key: 'lorebook-draft-create',
     value: draft,
     saving: busy,
@@ -241,6 +242,8 @@ export function CreateWizard({
   });
 
   const resume = (d: typeof draft) => {
+    // 舊版草稿沒有 ID，沿用本次開啟時產生的值。
+    if (d.characterId) setCharacterId(d.characterId);
     setChoices(d.choices ?? {});
     setDeferChoices(d.deferChoices ?? false);
     setStep(d.step);
@@ -262,30 +265,21 @@ export function CreateWizard({
     accept();
   };
 
-  const submit = async () => {
-    let c = preview();
+  const save = useCharacterSave({ clear, checkpoint }, setBusy, setError);
+  const submit = () => {
+    const c = preview();
     if (!c) return;
-    setBusy(true);
-
-    // 角色圖在這裡才上傳（同 Flutter）。**失敗不擋建角**——辛苦填完七步
-    // 卻因為一張圖傳不上去而全部作廢是不合理的；改成建好之後再補。
-    if (portraitFile) {
-      try {
-        c = { ...c, portraitUrl: await uploadPortrait(characterId, portraitFile) };
-      } catch {
-        setPortraitWarning('角色圖上傳失敗，角色仍會建立——可稍後於角色頁補傳。');
+    return save(async () => {
+      if (portraitFile) {
+        try {
+          const portraitUrl = await uploadPortrait(characterId, portraitFile, false);
+          return createCharacter({ ...c, portraitUrl });
+        } catch {
+          setPortraitWarning('角色圖上傳失敗，角色仍會建立——可稍後於角色頁補傳。');
+        }
       }
-    }
-
-    const r = await createCharacter(c);
-    if (r.error) {
-      setError(r.error);
-      setBusy(false);
-      return;
-    }
-    // 成功時 Server Action 會 redirect，程式不會回到這裡；草稿在送出前就清掉，
-    // 失敗的話上面已經 return，`active` 會隨 busy 復原而繼續保存。
-    clear();
+      return createCharacter(c);
+    });
   };
 
   return (
@@ -298,6 +292,7 @@ export function CreateWizard({
           <p className="text-ui text-text-primary">
             有一份未完成的建角草稿
             {pending.name.trim() && `（${pending.name.trim()}）`}。
+            {!pending.characterId && '這份舊版草稿沒有角色 ID，送出會建立新角色。請先確認角色清單中是否已有這張卡。'}
           </p>
           <div className="mt-2 flex gap-2">
             <button

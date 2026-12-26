@@ -16,12 +16,16 @@ export async function getCurrentCharacterId(): Promise<string | null> {
   return (await cookies()).get(KEY)?.value ?? null;
 }
 
-export async function selectCharacter(id: string) {
+export async function setCurrentCharacterId(id: string) {
   (await cookies()).set(KEY, id, {
     httpOnly: true,
     sameSite: 'lax',
     path: '/',
     maxAge: 60 * 60 * 24 * 365,
   });
+}
+
+export async function selectCharacter(id: string) {
+  await setCurrentCharacterId(id);
   redirect('/main/character');
 }
