@@ -21,7 +21,6 @@ import { CollapsibleSection } from '@/components/ui/collapsible-section';
 import { ParchmentCard } from '@/components/ui/decorations';
 import type { Character } from '@/lib/domain/character';
 import { computeAc, knowsMageArmor, wearingArmor } from '@/lib/rules/ac';
-import { attackEntries } from '@/lib/rules/attacks';
 import { pipDelta, pipFilled, singlePipDelta } from '@/lib/rules/pips';
 import {
   characterActions,
@@ -41,30 +40,18 @@ const sign = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
 export function CombatRolls({ c }: { c: Character }) {
   const stats = equipmentStats(c);
-  // 各武器可能使用不同屬性、附魔與戰鬥風格，沿用攻擊卡的命中值。
-  const rolls = [{ label: '先攻', bonus: stats.initiative }];
-  if (c.spellcastingAbility || stats.spellAttack !== 0) {
-    rolls.push({ label: '法術命中', bonus: stats.spellAttack });
-  }
-  for (const attack of attackEntries(c)) {
-    if (attack.hitBonus === null) continue;
-    rolls.push({
-      label: attack.unarmed ? '徒手命中' : `${attack.name}命中`,
-      bonus: attack.hitBonus,
-    });
-  }
-
   return (
-    <dl aria-label="先攻與命中加值" className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-x-4 gap-y-1 border-t border-border/40 pt-2">
-      {rolls.map(({ label, bonus }, i) => (
-        <div key={i} className="flex items-center justify-between gap-2 py-1">
-          <dt className="min-w-0 text-ui text-text-primary [overflow-wrap:anywhere]">{label}</dt>
-          <dd className="shrink-0 whitespace-nowrap tabular-nums">
-            <span className="text-small text-text-secondary">d20 </span>
-            <strong className="text-lg text-gold">{sign(bonus)}</strong>
-          </dd>
+    <dl aria-label="先攻與法術命中加值" className="mt-3 flex flex-wrap gap-x-8 gap-y-1 border-t border-border/40 pt-2">
+      <div className="flex items-center gap-2">
+        <dt className="text-ui text-text-primary">先攻</dt>
+        <dd className="text-lg font-bold tabular-nums text-gold">{sign(stats.initiative)}</dd>
+      </div>
+      {(c.spellcastingAbility || stats.spellAttack !== 0) && (
+        <div className="flex items-center gap-2">
+          <dt className="text-ui text-text-primary">法術命中</dt>
+          <dd className="text-lg font-bold tabular-nums text-gold">{sign(stats.spellAttack)}</dd>
         </div>
-      ))}
+      )}
     </dl>
   );
 }

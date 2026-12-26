@@ -13,13 +13,14 @@ const card = () => Character.parse({
 const render = (c: Character) =>
   renderToStaticMarkup(createElement(CombatRolls, { c })).replace(/<[^>]+>/g, '');
 
-it('保留負先攻與零命中，不替無資料的武器或非施法者猜測加值', () => {
+it('非施法者只顯示先攻，施法者保留零命中加值', () => {
   const c = card();
-  c.equipment = [Equipment.parse({ name: '未知', itemType: 'weapon', equipped: true })];
-  expect(render(c)).toBe('先攻d20 -1徒手命中d20 +0');
+  expect(render(c)).toBe('先攻-1');
+  c.spellcastingAbility = 'WIS';
+  expect(render(c)).toBe('先攻-1法術命中+0');
 });
 
-it('分開顯示武器、徒手與法術命中，並跟隨裝備變動', () => {
+it('狀態卡只顯示先攻與法術命中，並跟隨裝備變動', () => {
   const c = card();
   c.spellcastingAbility = 'WIS';
   c.spellAttack = 3;
@@ -31,11 +32,7 @@ it('分開顯示武器、徒手與法術命中，並跟隨裝備變動', () => {
       { kind: 'attackBonus', scope: 'spell', value: 2 },
     ] }),
   ];
-  const text = render(c);
-  expect(text).toContain('先攻d20 +4');
-  expect(text).toContain('短弓命中d20 +7');
-  expect(text).toContain('法術命中d20 +5');
-  expect(text).toContain('徒手命中d20 +0');
+  expect(render(c)).toBe('先攻+4法術命中+5');
   c.equipment.forEach(item => { item.equipped = false; });
-  expect(render(c)).toBe('先攻d20 -1法術命中d20 +3徒手命中d20 +0');
+  expect(render(c)).toBe('先攻-1法術命中+3');
 });
