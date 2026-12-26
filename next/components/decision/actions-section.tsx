@@ -96,7 +96,7 @@ function Category({
         aria-expanded={open}
         className="flex min-h-11 w-full items-center py-1.5 text-left"
       >
-        <span className="text-body leading-none text-gold-dim">{open ? '⌄' : '›'}</span>
+        <span aria-hidden className="disclosure-chevron" />
         <span className="ml-1 text-small font-semibold text-gold-dim">{label}</span>
         <span className="font-label ml-1.5 truncate text-eyebrow text-text-secondary">
           · {count}
@@ -127,9 +127,9 @@ function RingGroup({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="flex w-full items-center py-1 text-left"
+        className="flex min-h-11 w-full items-center py-1 text-left"
       >
-        <span className="text-body leading-none text-text-secondary">{open ? '⌄' : '›'}</span>
+        <span aria-hidden className="disclosure-chevron" />
         <span className="font-label ml-1 text-eyebrow font-semibold tracking-wider text-text-secondary">
           {label}
         </span>

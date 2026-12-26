@@ -19,7 +19,7 @@ function Group({ group, c }: { group: FeatureGroup; c: Character }) {
   const allCustom = group.features.every(({ feature }) => feature.isCustom);
   return <section aria-label={[group.title, group.source].filter(Boolean).join(' · ')}>
     <h3><button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 w-full items-center gap-2 border-b border-border px-1 py-2 text-left hover:bg-gold/5">
-      <span aria-hidden className="text-gold">{open ? '▾' : '▸'}</span>
+      <span aria-hidden className="disclosure-chevron" />
       <span className="min-w-0 flex-1"><span className="font-cjk text-body font-bold tracking-wider text-section-label">{group.title}</span>{group.source && <span className="ml-3 break-words font-reading text-small font-normal text-text-secondary">{group.source}</span>}</span>
       {allCustom && <CustomBadge />}
       <span className="shrink-0 font-reading text-small tabular-nums text-text-secondary">{group.features.length} 項</span>
@@ -29,7 +29,7 @@ function Group({ group, c }: { group: FeatureGroup; c: Character }) {
         const violation = featureArmorViolation(c, f);
         return <div key={index}>
           <button type="button" aria-expanded={expanded.has(index)} onClick={() => setExpanded(previous => { const next = new Set(previous); if (!next.delete(index)) next.add(index); return next; })} className="flex min-h-11 w-full cursor-pointer items-center gap-2 py-2 text-left">
-            <span aria-hidden className="shrink-0 text-text-secondary">{expanded.has(index) ? '▾' : '▸'}</span>
+            <span aria-hidden className="disclosure-chevron" />
             <span className="min-w-0 flex-1">
               <span className={`break-words text-body font-medium ${violation ? 'text-text-secondary line-through' : 'text-text-primary'}`}>{f.name}</span>
               {f.nameEn && <span className="ml-2 break-words font-label text-small text-text-secondary">{featureSubtitle(f)}</span>}

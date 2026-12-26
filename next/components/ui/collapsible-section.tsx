@@ -63,17 +63,7 @@ export function CollapsibleSection({
           aria-expanded={expanded}
           className="group flex min-h-11 grow items-center text-left"
         >
-          <svg
-            viewBox="0 0 24 24"
-            className="size-[17px] shrink-0 fill-gold"
-            aria-hidden
-          >
-            {expanded ? (
-              <path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z" />
-            ) : (
-              <path d="M8.6 16.6 13.2 12 8.6 7.4 10 6l6 6-6 6z" />
-            )}
-          </svg>
+          <span aria-hidden className="disclosure-chevron" />
           {en === 'REST' && <AdventureIcon name="campfire" className="ml-1 size-5 text-gold" />}
           <span className="font-label ml-1.5 text-eyebrow font-bold tracking-[2px] text-gold">
             {en}

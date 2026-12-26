@@ -122,7 +122,7 @@ function SelectionRow({ spell, checked, disabled, onToggle }: { spell: Spell; ch
         <input type="checkbox" className="size-5 shrink-0 accent-gold" checked={checked} disabled={disabled} onChange={onToggle} />
         <span className="min-w-0"><span className="block break-words text-body font-semibold text-text-primary">{spell.name}</span><span className="block break-words text-small text-text-secondary">{[spell.nameEn, spell.level ? `${spell.level} 環` : '戲法', spell.homebrewId ? '自創' : '', spell.alwaysPrepared ? '始終準備' : '', spell.range].filter(Boolean).join(' · ')}</span></span>
       </label>
-      <button type="button" aria-label={`${spell.name}的說明`} aria-expanded={details} onClick={() => setDetails(!details)} className="min-h-11 shrink-0 px-2 text-small text-gold">說明 {details ? '▴' : '▾'}</button>
+      <button type="button" aria-label={`${spell.name}的說明`} aria-expanded={details} onClick={() => setDetails(!details)} className="flex min-h-11 shrink-0 items-center gap-1 px-2 text-small text-gold">說明<span aria-hidden className="disclosure-chevron" /></button>
     </div>
     {details && <div className="space-y-3 border-t border-border-2 p-3 text-body text-text-primary"><p className="text-small text-text-secondary">施法：{spell.castingTime}{spell.concentration ? ' · 專注' : ''}</p><p className="whitespace-pre-wrap break-words">{spell.description || '尚無說明。'}</p>{spell.upgrade && <p className="whitespace-pre-wrap break-words text-text-light">{spell.upgrade}</p>}</div>}
   </div>;

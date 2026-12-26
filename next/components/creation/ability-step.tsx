@@ -149,9 +149,7 @@ export function AbilityStep({
               {EXPLAIN[method].summary}
             </span>
             <span className="text-small text-gold">怎麼用</span>
-            <span aria-hidden className="text-small text-gold">
-              {detail ? '▲' : '▼'}
-            </span>
+            <span aria-hidden className="disclosure-chevron" />
           </button>
           {detail && (
             <div className="border-t border-border-2 p-3">

@@ -86,16 +86,7 @@ export function EntryCard({
         </span>
       )}
 
-      {expandable && (
-        <span
-          className={`ml-2 shrink-0 text-text-primary/70 transition-transform ${
-            expanded ? 'rotate-180' : ''
-          }`}
-          aria-hidden
-        >
-          ▾
-        </span>
-      )}
+      {expandable && <span aria-hidden className="disclosure-chevron ml-2" />}
     </div>
   );
 

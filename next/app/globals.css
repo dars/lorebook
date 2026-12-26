@@ -376,16 +376,7 @@ input,
   }
 }
 
-/*
- * <details> 的展開三角形。
- *
- * 瀏覽器預設的 marker 又大又黑、字級跟著內文跑，跟這個 App 的其他指示符
- * （EntryCard 的 ▾、區段標題的 ⌄）完全不是同一套東西。統一在這裡畫：
- * 5.5×8 的小三角、text-secondary、展開時轉 90°。
- *
- * 寫在全域而非各處自己畫——現在有五處 <details>（特長、升級、內容庫的
- * 法術與物品…），各自實作遲早只會改到其中一兩處。
- */
+/* 原生與自訂收合控制共用同一個 SVG。方向直接取自開合狀態，避免字型基線影響定位。 */
 summary {
   list-style: none;
 }
@@ -394,18 +385,22 @@ summary::-webkit-details-marker {
 }
 summary::before {
   content: '';
+  margin-inline-end: 0.375rem;
+}
+summary::before,
+.disclosure-chevron {
   display: inline-block;
-  width: 0;
-  height: 0;
-  margin-right: 0.5rem;
-  /* 三角形的視覺重心偏下，-1px 讓它對齊中文字的視覺中線。 */
-  vertical-align: -1px;
-  border-top: 4px solid transparent;
-  border-bottom: 4px solid transparent;
-  border-left: 5.5px solid var(--color-text-secondary);
+  flex: none;
+  align-self: center;
+  vertical-align: middle;
+  width: 16px;
+  height: 16px;
+  background-color: var(--color-gold);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5.5 3 10.5 8 5.5 13' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
   transition: transform 150ms ease-out;
 }
-details[open] > summary::before {
+details[open] > summary::before,
+button[aria-expanded="true"] .disclosure-chevron {
   transform: rotate(90deg);
 }
 
