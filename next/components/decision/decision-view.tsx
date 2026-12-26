@@ -38,21 +38,72 @@ import { useCharacterSync } from '@/lib/state/sync';
 
 const sign = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
-export function CombatRolls({ c }: { c: Character }) {
-  const stats = equipmentStats(c);
+type Roll = { name: string; nameEn: string; value: number };
+function useRollSelection() {
+  const [tab, setTab] = useState(0);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [input, setInput] = useState('');
+  const onSelect = (key: string | null) => {
+    setSelected(key);
+    setInput('');
+  };
+  return { tab, setTab, selected, onSelect, input, setInput };
+}
+
+type RollSelection = ReturnType<typeof useRollSelection>;
+
+function RollResult({ roll, input, setInput }: Pick<RollSelection, 'input' | 'setInput'> & { roll: Roll }) {
+  const valid = /^(?:[1-9]|1[0-9]|20)$/.test(input);
   return (
-    <dl aria-label="先攻與法術命中加值" className="mt-3 flex flex-wrap gap-x-8 gap-y-1 border-t border-border/40 pt-2">
-      <div className="flex items-center gap-2">
-        <dt className="text-ui text-text-primary">先攻</dt>
-        <dd className="text-lg font-bold tabular-nums text-gold">{sign(stats.initiative)}</dd>
+    <div className="rounded-card border border-gold bg-gold/[0.06] px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <span className="text-ui text-text-primary">{roll.name}
+          <span className="ml-1.5 font-label text-eyebrow text-text-secondary">{roll.nameEn}</span>
+        </span>
+        <span className="text-small text-text-secondary">1d20 <strong className="text-lg text-gold">{sign(roll.value)}</strong></span>
       </div>
-      {(c.spellcastingAbility || stats.spellAttack !== 0) && (
-        <div className="flex items-center gap-2">
-          <dt className="text-ui text-text-primary">法術命中</dt>
-          <dd className="text-lg font-bold tabular-nums text-gold">{sign(stats.spellAttack)}</dd>
-        </div>
-      )}
-    </dl>
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        <label className="flex items-center gap-2 text-small text-text-secondary">
+          骰面
+          <input type="text" inputMode="numeric" autoComplete="off" placeholder="1–20"
+            aria-invalid={input !== '' && !valid}
+            className="min-h-11 w-16 rounded-chip border border-border bg-surface-0 text-center text-base text-text-primary focus:border-gold"
+            value={input} onChange={e => setInput(e.target.value)} />
+        </label>
+        <output className="text-body tabular-nums text-text-primary">
+          {valid ? <>{sign(roll.value)} = <strong className="text-xl text-gold">{Number(input) + roll.value}</strong></>
+            : input && <span className="text-small">請輸入 1 到 20 的整數</span>}
+        </output>
+      </div>
+    </div>
+  );
+}
+
+export function CombatRolls({ c, selection, check }: {
+  c: Character;
+  selection: Pick<RollSelection, 'selected' | 'onSelect' | 'input' | 'setInput'>;
+  check?: Roll;
+}) {
+  const { selected, onSelect, input, setInput } = selection;
+  const stats = equipmentStats(c);
+  const rolls: Roll[] = [{ name: '先攻', nameEn: 'Initiative', value: stats.initiative }];
+  if (c.spellcastingAbility || stats.spellAttack !== 0) {
+    rolls.push({ name: '法術命中', nameEn: 'Spell Attack', value: stats.spellAttack });
+  }
+  const current = rolls.find(r => r.name === selected) ?? check;
+  return (
+    <>
+      <div role="group" aria-label="先攻與法術命中加值" className="flex flex-wrap gap-2">
+        {rolls.map(r => (
+          <button key={r.name} type="button" aria-pressed={selected === r.name}
+            onClick={() => onSelect(selected === r.name ? null : r.name)}
+            className="flex min-h-11 flex-auto items-center justify-between gap-2 rounded-card border border-border-2 bg-surface-1 px-3 text-ui text-text-primary aria-pressed:border-gold aria-pressed:bg-gold/10">
+            {r.name}<strong className="text-lg tabular-nums text-gold">{sign(r.value)}</strong>
+          </button>
+        ))}
+      </div>
+      {current && <div className="mt-2"><RollResult input={input} setInput={setInput} roll={current} /></div>}
+    </>
   );
 }
 
@@ -87,7 +138,8 @@ export function DecisionView({
   const ac = computeAc(c);
 
   // 各區段先組成節點，再由兩套版型分別排列——內容是同一批，只是重新分配。
-  const status = (
+  const selection = useRollSelection();
+  const status = (mobile: boolean) => (
       <CollapsibleSection
         en="STATUS"
         cn="狀態"
@@ -166,7 +218,11 @@ export function DecisionView({
             </div>
           </div>
 
-          <CombatRolls c={c} />
+          {mobile && (
+            <div className="mt-3 border-t border-border/40 pt-2">
+              <CombatRolls c={c} selection={selection} />
+            </div>
+          )}
 
           {/* 法師護甲：AC 的輸入之一，且 2024 規則下著甲會自動結束
               （store 的 toggleEquipped 已處理）。盾牌走物品欄的裝備切換。
@@ -286,9 +342,9 @@ export function DecisionView({
       </CollapsibleSection>
   );
 
-  const checks = (
+  const checks = (desktop: boolean) => (
       <CollapsibleSection en="CHECKS" cn="檢定">
-        <ChecksPanel c={c} />
+        <ChecksPanel c={c} desktop={desktop} selection={selection} />
       </CollapsibleSection>
   );
 
@@ -346,11 +402,11 @@ export function DecisionView({
     <>
       {/* compact（<600）單欄；medium（600–840）沿用單欄但置中限寬 600。 */}
       <div className="mx-auto w-full max-w-[600px] px-4 min-[840px]:hidden">
-        {status}
+        {status(true)}
         {resources}
         {movement}
         {actionFull}
-        {checks}
+        {checks(false)}
         {rest}
       </div>
 
@@ -360,7 +416,7 @@ export function DecisionView({
           「附贈／反應」與檢定共用欄 3——與 Flutter 的旗標拆法相同。 */}
       <div className="hidden gap-4 px-4 min-[840px]:flex min-[840px]:items-start">
         <div className="min-w-0 flex-1">
-          {status}
+          {status(false)}
           {resources}
           {movement}
           {rest}
@@ -368,7 +424,7 @@ export function DecisionView({
         <div className="min-w-0 flex-1">{actionOnly}</div>
         <div className="min-w-0 flex-1">
           {bonusReaction}
-          {checks}
+          {checks(true)}
         </div>
       </div>
 
@@ -472,17 +528,10 @@ function TempHpSheet({
 /**
  * 檢定：能力／豁免／技能三個切換，列出各項的加值。
  *
- * 純查閱用——App 不擲骰（與 Flutter 一致），玩家看加值後自己擲實體骰。
+ * 兩種版型共用選取鍵，切換寬度時仍能找到當下的項目。
  */
-function ChecksPanel({ c }: { c: Character }) {
-  const [tab, setTab] = useState(0);
-  // 選取以「分頁＋名稱」為鍵：三個分頁都有「力量」，只用名稱會跨頁選到。
-  const [selected, setSelected] = useState<{
-    key: string;
-    cn: string;
-    en: string;
-    value: number;
-  } | null>(null);
+function ChecksPanel({ c, desktop, selection }: { c: Character; desktop: boolean; selection: RollSelection }) {
+  const { selected, onSelect, input, setInput, tab, setTab } = selection;
   const tabs = ['能力', '豁免', '技能'];
 
   // 切頁時清掉選取。以 `分頁:名稱` 當鍵已避免跨頁誤選，但選取結果顯示在分頁
@@ -490,7 +539,7 @@ function ChecksPanel({ c }: { c: Character }) {
   // 讀起來像「力量豁免」。三個分頁都有同名項目，這種誤讀不會被察覺。
   const changeTab = (i: number) => {
     setTab(i);
-    setSelected(null);
+    onSelect(null);
   };
 
   // 英文用全名而非 STR/DEX 縮寫：這一列是**雙標**（中文大、英文小），
@@ -504,7 +553,7 @@ function ChecksPanel({ c }: { c: Character }) {
     ['cha', '魅力', 'Charisma'],
   ];
 
-  type Row = { name: string; nameEn: string; value: number; prof?: boolean };
+  type Row = Roll & { prof?: boolean };
   const byTab: Row[][] = [
     abilities.map(([k, cn, en]) => ({
       name: cn,
@@ -525,36 +574,15 @@ function ChecksPanel({ c }: { c: Character }) {
     })),
   ];
 
+  const check = byTab[tab].find(row => selected === `${tab}:${row.name}`);
   return (
     <>
-      {/* 提示條。App **不擲骰**（與 Flutter 一致，玩家擲實體骰），點一項只是
-          把「要加多少」放大講清楚——跑團當下最常發生的就是「等等我這個是加
-          幾」。所以這裡沒有骰子動畫，只有一個大大的加值。 */}
-      <div
-        aria-live="polite"
-        className={`mb-2 flex min-h-[52px] items-center gap-2.5 rounded-card border px-3 py-2 ${
-          selected ? 'border-gold bg-gold/[0.06]' : 'border-border-2'
-        }`}
-      >
-        {selected ? (
-          <>
-            <span className="min-w-0 flex-1">
-              <span className="block text-tiny text-text-secondary">
-                骰 1d20 然後加上
-              </span>
-              <span className="font-label mt-0.5 block truncate text-eyebrow text-section-label">
-                {selected.cn}
-                {selected.en && `・${selected.en}`}
-              </span>
-            </span>
-            <span className="font-display shrink-0 text-[32px] font-bold leading-none text-gold">
-              {sign(selected.value)}
-            </span>
-          </>
-        ) : (
-          <span className="text-ui text-text-secondary">
-            點選下方項目，計算 1d20 加值
-          </span>
+      <div className="mb-2">
+        {desktop ? (
+          <CombatRolls c={c} selection={selection} check={check} />
+        ) : check && <RollResult input={input} setInput={setInput} roll={check} />}
+        {!check && (!desktop || !selected) && (
+          <p className="py-2 text-ui text-text-secondary">點選項目，輸入骰面計算 1d20 結果</p>
         )}
       </div>
 
@@ -573,17 +601,13 @@ function ChecksPanel({ c }: { c: Character }) {
           <div key={i} className="grid grid-cols-2 gap-2 pt-2">
             {rows.map((r) => {
               const key = `${i}:${r.name}`;
-              const on = selected?.key === key;
+              const on = selected === key;
               return (
               <button
                 key={r.name}
                 type="button"
                 aria-pressed={on}
-                onClick={() =>
-                  setSelected(
-                    on ? null : { key, cn: r.name, en: r.nameEn, value: r.value },
-                  )
-                }
+                onClick={() => onSelect(on ? null : key)}
                 className={`flex min-h-11 items-center justify-between gap-2 rounded-card border px-3 py-2 text-left ${
                   on ? 'border-gold bg-gold/10' : 'border-border-2 bg-surface-1'
                 }`}
