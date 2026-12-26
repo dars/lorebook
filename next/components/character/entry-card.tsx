@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 /**
  * 可重複使用的條目卡，對照 Flutter 端的 `EntryCard`（designs.pen 的 AbilityCard）。
@@ -20,6 +20,7 @@ export function EntryCard({
   valueClass = 'text-gold-dim',
   description,
   footnote,
+  children,
   emphasizeBadge = false,
   borderless = false,
 }: {
@@ -36,6 +37,8 @@ export function EntryCard({
   description?: string | null;
   /** 展開後的補充說明（升級效應、特性…）。 */
   footnote?: string | null;
+  /** 收合時也要看得到的補充資訊，例如武器的條件傷害。 */
+  children?: ReactNode;
   /** 徽章金色強調（已備法術、武器）。 */
   emphasizeBadge?: boolean;
   /** 已在外層卡片中時，避免重複框線。 */
@@ -109,6 +112,10 @@ export function EntryCard({
         </button>
       ) : (
         <div className="bg-surface-1">{header}</div>
+      )}
+
+      {children && (
+        <div className="border-t border-border/60 bg-surface-1 px-3.5 py-2.5">{children}</div>
       )}
 
       {expanded && (

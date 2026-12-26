@@ -203,6 +203,19 @@ describe('神聖打擊的武器提示', () => {
     expect(html).not.toContain(`1d6+4+${die}`);
   });
 
+  it('神聖打擊在各武器卡框內常駐，徒手卡不顯示', () => {
+    const c = armed(7);
+    c.equipment.push(Equipment.parse({ name: '釘頭錘 +1', nameEn: 'Morningstar +1', itemType: 'weapon', damage: '1d8', equipped: true, properties: ['重型'] }));
+    const html = renderToStaticMarkup(createElement(ActionsSection, { c }));
+    const cards = html.split('overflow-hidden rounded-[10px] border border-border');
+    for (const name of ['硬頭錘', '釘頭錘 +1']) {
+      const card = cards.find(part => part.includes(`>${name}<`));
+      expect(card).toMatch(/神聖打擊 \+1d8<\/strong> 光輝或黯蝕傷害/);
+      expect(card).toContain('每回合限一次。</p></div></div>');
+    }
+    expect(html.match(/神聖打擊 \+1d8/g)).toHaveLength(2);
+  });
+
   it('低等級、未選、強效施法和其他職業不顯示神聖打擊', () => {
     for (const c of [armed(6), armed(7, ''), armed(7, 'Potent Spellcasting'), { ...armed(7), classNameEn: 'Fighter' }]) {
       expect(attackEntries(c).every(a => !a.divineStrike)).toBe(true);
