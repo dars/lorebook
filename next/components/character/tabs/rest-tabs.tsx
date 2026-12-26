@@ -1,6 +1,6 @@
 'use client';
-import { canEquip, equipmentStats, equipmentEffectActive, equipmentEffectLabel } from '@/lib/rules/equipment-effects';
-import {effectiveSpellDc} from '@/lib/rules/sorcerer';
+import { canEquip, equipmentEffectActive, equipmentEffectLabel } from '@/lib/rules/equipment-effects';
+import { combatStats } from '@/lib/rules/combat-rolls';
 
 import { showCantrips } from '@/lib/rules/cantrips-visible';
 import { spellPreparationSummary } from '@/lib/rules/spell-preparation';
@@ -26,7 +26,7 @@ export function SpellsTab({ c, tools }: { c: Character; tools?: { cantrips: Reac
   return (
     <div className="px-4 pb-10">
       <CollapsibleSection en="SPELLCASTING" cn="施法" first>
-        {c.spellDc > 0 && <SpellcastingCard c={c} />}
+        <SpellcastingCard c={c} />
         <p className="mt-2 text-small text-gold">已準備 {preparation.total} 個：一般 {preparation.ordinary} / {preparation.cap} 個 ＋ 始終準備 {preparation.alwaysPrepared} 個（不占一般名額）；戲法 {preparation.cantrips} 個（另計）</p>
       </CollapsibleSection>
 
@@ -93,6 +93,8 @@ const RING_EN: Record<number, string> = {
  * 像三件不相干的事。下緣以細線隔出每日法術位上限。
  */
 function SpellcastingCard({ c }: { c: Character }) {
+  const stats = combatStats(c);
+  if (stats.spellDc <= 0) return null;
   const abilityCn = ABILITY_CN[c.spellcastingAbility] ?? c.spellcastingAbility;
   const cols = [
     {
@@ -100,10 +102,10 @@ function SpellcastingCard({ c }: { c: Character }) {
       v: abilityCn || '—',
       sub: c.spellcastingAbility ? `施法屬性 ${c.spellcastingAbility}` : '施法屬性',
     },
-    { en: 'SAVE DC', v: `${effectiveSpellDc(c)}`, sub: '法術豁免' },
+    { en: 'SAVE DC', v: `${stats.spellDc}`, sub: '法術豁免' },
     {
       en: 'ATTACK',
-      v: equipmentStats(c).spellAttack >= 0 ? `+${equipmentStats(c).spellAttack}` : `${equipmentStats(c).spellAttack}`,
+      v: stats.spellAttack >= 0 ? `+${stats.spellAttack}` : `${stats.spellAttack}`,
       sub: '法術命中',
     },
   ];

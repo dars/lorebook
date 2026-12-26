@@ -1,3 +1,4 @@
+import { spellCombat } from '@/lib/catalog/spell-combat';
 import type { CatalogSpell } from '@/lib/catalog/types';
 import type { Spell } from '@/lib/domain/character';
 import {
@@ -19,15 +20,19 @@ import {
  * 迷蹤步（附贈）都被歸到動作區。
  */
 export function spellFromCatalog(s: CatalogSpell): Spell {
+  const rulesSource = { edition: '2024', source: 'XPHB / SRD 5.2', catalogId: s.id };
+  const row = spellCombat({ name: s.name, nameEn: s.eng_name ?? '', level: s.level, rulesSource });
+  // 單一傷害骰可沿用舊欄位。治療、多段與條件公式由共用索引解析，不能把治療當傷害。
+  const effect = row?.effects?.length === 1 ? row.effects[0] : undefined;
   return {
-    rulesSource: { edition: '2024', source: 'XPHB / SRD 5.2', catalogId: s.id },
+    rulesSource,
     name: s.name,
     nameEn: s.eng_name ?? '',
     level: s.level,
     description: ftFlattenEntries(s.entries),
     upgrade: '',
-    damage: '',
-    damageType: '',
+    damage: effect?.kind === 'damage' ? effect.roll : '',
+    damageType: s.damage_inflict.length === 1 ? s.damage_inflict[0] : '',
     range: ftFormatRange(s.range),
     castingTime: ftFormatCastingTime(s.casting_time),
     castKind: castKindOf(s.casting_time),

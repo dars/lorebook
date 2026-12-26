@@ -1,4 +1,5 @@
 'use client';
+import { spellCombat } from '@/lib/catalog/spell-combat';
 import { spellSummary } from '@/lib/rules/spell-summary';
 import { effectiveAbility } from '@/lib/rules/equipment-effects';
 
@@ -42,14 +43,17 @@ export function SpellCard({
   emphasize?: boolean;
   borderless?: boolean;
 }) {
+  const row = spellCombat(spell);
+  const type = row?.effects?.[0]?.types;
+  const affinitySpell = !spell.damageType && type?.length === 1 ? { ...spell, damageType: type[0] } : spell;
   const rangerMark=!!character&&character.classNameEn==='Ranger'&&isHuntersMark(spell);
   const display = cantripDisplay(spell, character?.level ?? characterLevel, character);
   const damage = rangerMark ? markDie(character!) : display.damage;
   const description = rangerMark && character!.level >= 20
     ? spell.description.replaceAll('1d6', '1d10')
     : display.description;
-  const lifeBonus=character&&!spell.homebrewId&&/Cure Wounds|Healing Word|Prayer of Healing|Mass Heal|^Heal$/.test(spell.nameEn)?discipleHealingBonus(character,spell.level):0;
-  const summary = combat && character ? spellSummary(character, spell, damage, description) : null;
+  const lifeBonus=character&&!spell.homebrewId&&/^(?:Mass )?(?:Cure Wounds|Healing Word|Prayer of Healing|Heal)$/.test(row?.nameEn ?? spell.nameEn)?discipleHealingBonus(character,spell.level):0;
+  const summary = character ? spellSummary(character, spell, damage, description) : null;
   const active = character?.concentrationSpell === spell.name;
   const range = spell.range ? withGridSquares(spell.range) : null;
   return (
@@ -58,10 +62,10 @@ export function SpellCard({
       badge={spell.level === 0 ? '戲' : String(spell.level)}
       title={spell.name}
       subtitle={[spell.nameEn, spell.homebrewId ? '自創法術' : '', spell.castingSources?.some(s=>s.free==='atWill')?'最低環隨意施放':''].filter(Boolean).join(' · ')}
-      detail={combat && (range || spell.concentration) && (
+      detail={summary && (range || (combat && spell.concentration)) && (
         <span className="mt-1 flex flex-wrap items-center gap-x-2 text-small text-text-secondary">
           {range && <span>→ {range}</span>}
-          {spell.concentration && (
+          {combat && spell.concentration && (
             <span className={active ? 'rounded-chip bg-gold/10 px-1 text-gold' : 'text-gold-dim'}>
               {active ? '◆ 專注中' : '◇ 專注'}
             </span>
@@ -75,15 +79,15 @@ export function SpellCard({
         </button>
       )}
       meta={summary ? summary.meta : range}
-      metaArrow={!combat && !!range}
+      metaArrow={!summary && !!range}
       value={summary ? summary.value : damage}
-      valueClass={combat ? 'text-gold' : damageClass(spell.damageType)}
+      valueClass={summary ? 'text-gold' : damageClass(spell.damageType)}
       description={[spell.homebrewId ? `施法：${spell.castingTime}${spell.concentration ? ' · 需要專注' : ''}` : '', description, lifeBonus?`生命門徒：使用 ${spell.level} 環法術位時，每個目標在施放回合額外恢復 ${lifeBonus} HP（加在基本治療量之外）。升環時為 2＋實際法術位環數；免費施放不適用。`:''].filter(Boolean).join('\n\n') || null}
       footnote={[spell.alwaysPrepared ? '始終準備 · 不占職業已備名額' : '', spell.castingSources?.length ? spell.castingSources.map(s=>`${s.title}${s.ability?` · ${s.ability}`:''}${s.free==='atWill'?' · 最低環無限施放':s.free?` · ${s.free==='short'?'短休或長休':'長休'}恢復一次免費施放`:''}`).join('；') : spell.spellAbility ? `施法屬性：${spell.spellAbility}` : '', spell.rulesSource ? `${spell.rulesSource.edition} · ${spell.rulesSource.source}` : '', spell.upgrade].filter(Boolean).join(' · ') || null}
       emphasizeBadge={emphasize}
     />
     {interactive&&rangerMark&&<div className="px-3 pb-2"><RangerPowers c={character!} kind="mark"/></div>}
-    {character&&affinityMatches(character,spell)&&<p className="px-3 pb-2 text-small text-gold">元素親和：此法術一次{affinity(character)!.name}傷害擲骰＋{effectiveAbility(character, 'cha').modifier}（不重複加到每顆骰或每次命中）。</p>}
+    {character&&affinityMatches(character,affinitySpell)&&<p className="px-3 pb-2 text-small text-gold">元素親和：此法術一次{affinity(character)!.name}傷害擲骰＋{effectiveAbility(character, 'cha').modifier}（不重複加到每顆骰或每次命中）。</p>}
     {character&&innateActive(character)&&<p className="px-3 pb-2 text-small text-gold">天生術法：若作為術士法術施放，DC＋1、法術攻擊有優勢。</p>}
     {(spell.alwaysPrepared||lifeBonus>0)&&<div className="flex flex-wrap gap-2 px-3 pb-2 text-small text-gold">{spell.alwaysPrepared&&<span>始終準備 · 不占名額</span>}{lifeBonus>0&&<span>生命門徒：使用 {spell.level} 環法術位額外 +{lifeBonus} HP</span>}</div>}
     {interactive&&character&&!spell.homebrewId&&(spell.nameEn==='Mage Armor'||spell.name==='法師護甲')&&<div className="px-3 pb-2"><button type="button" aria-pressed={character.mageArmorActive} disabled={wearingArmor(character)} onClick={()=>characterActions.setMageArmor(!character.mageArmorActive)} className="min-h-11 text-small text-gold disabled:opacity-40">{character.mageArmorActive?'結束法師護甲':wearingArmor(character)?'著甲中無法啟用':'啟用法師護甲 · AC 13＋敏捷'}</button><p className="text-small text-text-secondary">記錄施放在自己身上的效果，持續 8 小時；{spell.castingSources?.some(s=>s.free==='atWill')?'最低環施放不消耗法術位。':'若使用法術位施放，請另行扣除。'}</p></div>}

@@ -1,4 +1,6 @@
 import type { Character, Spell } from '@/lib/domain/character';
+import { effectiveAbility } from './equipment-effects';
+import { spellCombat } from '@/lib/catalog/spell-combat';
 import { agonizingBlastBonus } from './warlock';
 
 const dice: Record<string, number> = {
@@ -10,11 +12,23 @@ const dice: Record<string, number> = {
 
 /** 只推導顯示值，避免升級或重讀時重複套用傷害與加值。 */
 export function cantripDisplay(spell: Spell, level: number, character?: Character) {
-  const { nameEn, description, damage } = spell;
+  const { description, damage } = spell;
   if (spell.level !== 0 || spell.homebrewId) return { damage, description };
 
+  const row = spellCombat(spell);
+  const nameEn = row?.nameEn ?? spell.nameEn;
   const tier = Number(level >= 5) + Number(level >= 11) + Number(level >= 17);
-  const bonus = character ? agonizingBlastBonus(character, spell) : '';
+  let bonus = character ? agonizingBlastBonus(character, spell) : '';
+  if (character && character.level >= 7 && row?.potentClass && row.potentClass === character.classNameEn &&
+      (!spell.spellAbility || spell.spellAbility === 'WIS')) {
+    const branch = row.potentClass === 'Cleric' ? 'blessed-strikes' : 'elemental-fury';
+    const choice = character.progression?.selections[branch]?.[0] ??
+      character.features.find(f => !f.isCustom && f.progressionSource === branch)?.nameEn;
+    if (choice === 'Potent Spellcasting') {
+      const mod = effectiveAbility(character, 'wis').modifier;
+      bonus = mod >= 0 ? '+' + mod : String(mod);
+    }
+  }
   if (nameEn === 'Eldritch Blast') {
     const beams = tier + 1;
     const perBeam = `1d10${bonus}`;

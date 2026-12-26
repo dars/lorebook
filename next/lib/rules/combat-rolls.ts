@@ -1,10 +1,17 @@
 import type { Character } from '@/lib/domain/character';
 import { abilityKey, EQUIPMENT_ABILITIES, equipmentAttackBonus, equipmentStats, equipmentSpellDcBonus } from './equipment-effects';
+import { spellAttackFor, spellSaveDcFor } from './ability';
 import { innateActive } from './sorcerer';
 import { hasAlert } from './progression/options';
 
 export function combatStats(c: Character) {
   const stats = equipmentStats(c);
+  // 部分早期存檔只有施法屬性和法術；缺少衍生欄位時用當下屬性和裝備補算。
+  const base = stats.abilityScores[abilityKey(c.spellcastingAbility)];
+  if (base && !c.spellDc && (c.spells.length || c.cantrips.length || c.spellbook?.length)) {
+    stats.spellDc = spellSaveDcFor(c.proficiencyBonus, base.modifier) + equipmentSpellDcBonus(c);
+    if (!c.spellAttack) stats.spellAttack = spellAttackFor(c.proficiencyBonus, base.modifier) + equipmentAttackBonus(c, 'spell');
+  }
   if (stats.spellDc > 0 && innateActive(c)) stats.spellDc += 1;
   return stats;
 }
