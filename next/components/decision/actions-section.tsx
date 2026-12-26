@@ -83,7 +83,7 @@ function Category({
   children,
 }: {
   label: string;
-  count: string;
+  count?: string;
   open: boolean;
   onToggle: () => void;
   children: React.ReactNode;
@@ -98,9 +98,9 @@ function Category({
       >
         <span aria-hidden className="disclosure-chevron" />
         <span className="ml-1 text-small font-semibold text-gold-dim">{label}</span>
-        <span className="font-label ml-1.5 truncate text-eyebrow text-text-secondary">
+        {count && <span className="font-label ml-1.5 truncate text-eyebrow text-text-secondary">
           · {count}
-        </span>
+        </span>}
       </button>
       {open && <div className="flex flex-col gap-1.5 pb-0.5 pl-2 pt-1.5">{children}</div>}
     </div>
@@ -110,13 +110,11 @@ function Category({
 /** 施法子層（戲法／各環，可收合，預設收合）。 */
 function RingGroup({
   label,
-  count,
   open,
   onToggle,
   children,
 }: {
   label: string;
-  count: number;
   open: boolean;
   onToggle: () => void;
   children: React.ReactNode;
@@ -133,7 +131,6 @@ function RingGroup({
         <span className="font-label ml-1 text-eyebrow font-semibold tracking-wider text-text-secondary">
           {label}
         </span>
-        <span className="font-label ml-1.5 text-eyebrow text-text-secondary">· {count}</span>
       </button>
       {open && <div className="flex flex-col gap-1.5 pl-1.5 pt-1">{children}</div>}
     </div>
@@ -196,11 +193,6 @@ export function ActionsSection({
   const bonusSpells = preparedSpells.filter((s) => s.castKind === 'bonus');
   const reactionSpells = preparedSpells.filter((s) => s.castKind === 'reaction');
 
-  const castCount = [
-    ...(cantrips.length > 0 ? [`戲法 ${cantrips.length}`] : []),
-    ...rings.map((r) => `${r}環 ${actionSpells.filter((s) => s.level === r).length}`),
-  ].join('・');
-
   return (
     <>
       {showAction && (
@@ -221,7 +213,6 @@ export function ActionsSection({
           {isCaster && (
             <Category
               label="施法"
-              count={castCount}
               open={!collapsed.has('cat.cast')}
               onToggle={() => toggle('cat.cast')}
             >
@@ -229,12 +220,11 @@ export function ActionsSection({
               {cantrips.length > 0 && (
                 <RingGroup
                   label="戲法"
-                  count={cantrips.length}
                   open={expandedRings.has('ring.cantrip')}
                   onToggle={() => toggleRing('ring.cantrip')}
                 >
                   {cantrips.map((s) => (
-                    <SpellCard character={c} characterLevel={c.level} key={`${s.name}-${s.level}`} spell={s} />
+                    <SpellCard combat character={c} characterLevel={c.level} key={`${s.name}-${s.level}`} spell={s} />
                   ))}
                 </RingGroup>
               )}
@@ -242,14 +232,13 @@ export function ActionsSection({
                 <RingGroup
                   key={ring}
                   label={`${ring}環`}
-                  count={actionSpells.filter((s) => s.level === ring).length}
                   open={expandedRings.has(`ring.${ring}`)}
                   onToggle={() => toggleRing(`ring.${ring}`)}
                 >
                   {actionSpells
                     .filter((s) => s.level === ring)
                     .map((s) => (
-                      <SpellCard character={c} characterLevel={c.level}
+                      <SpellCard combat character={c} characterLevel={c.level}
                         key={`${s.name}-${s.level}`}
                         spell={s}
                         emphasize
@@ -315,7 +304,7 @@ export function ActionsSection({
               <EntryCard badge="贈" title="無附贈動作" subtitle="No Bonus Actions" />
             ) : (
               bonusSpells.map((s) => (
-                <SpellCard character={c} characterLevel={c.level} key={`${s.name}-${s.level}`} spell={s} emphasize />
+                <SpellCard combat character={c} characterLevel={c.level} key={`${s.name}-${s.level}`} spell={s} emphasize />
               ))
             )}
           </div>
@@ -333,7 +322,7 @@ export function ActionsSection({
             <BardPowers c={c} kind="reaction"/>
             {isBerserker(c)&&c.classNameEn==='Barbarian'&&c.level>=10&&<EntryCard badge="反" title="報復" subtitle="Retaliation" value="1 次近戰攻擊" description="受到 5 呎內生物的傷害時，可用反應以武器或徒手對其進行一次近戰攻擊。"/>}
             {reactionSpells.map((s) => (
-              <SpellCard character={c} characterLevel={c.level} key={`${s.name}-${s.level}`} spell={s} emphasize />
+              <SpellCard combat character={c} characterLevel={c.level} key={`${s.name}-${s.level}`} spell={s} emphasize />
             ))}
             <EntryCard
               badge="攻"

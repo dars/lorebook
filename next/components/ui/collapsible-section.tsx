@@ -55,13 +55,13 @@ export function CollapsibleSection({
     });
 
   return (
-    <div className="flex flex-col">
+    <div data-section={en} className="flex min-w-0 flex-col">
       <div className={`flex items-center ${first ? 'pt-0' : 'pt-3'} pb-2`}>
         <button
           type="button"
           onClick={toggle}
           aria-expanded={expanded}
-          className="group flex min-h-11 grow items-center text-left"
+          className="group flex min-h-11 min-w-0 grow items-center text-left"
         >
           <span aria-hidden className="disclosure-chevron" />
           {en === 'REST' && <AdventureIcon name="campfire" className="ml-1 size-5 text-gold" />}

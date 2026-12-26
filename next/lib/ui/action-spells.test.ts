@@ -30,3 +30,10 @@ it('只剩戲法和未準備法術時不顯示法術位提醒，保留機會攻�
   expect(text).toContain('無附贈動作');
   expect(text).toContain('機會攻擊');
 });
+
+it('施法區僅顯示分組名稱，專注法術在收合時仍有標示', () => {
+  const text = render(DEMO_CHARACTERS[0].spells);
+  expect(text).toContain('戲法1環');
+  expect(text).not.toMatch(/施法·|戲法·|1環·/);
+  expect(text).toContain('◇ 專注');
+});

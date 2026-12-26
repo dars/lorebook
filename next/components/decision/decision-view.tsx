@@ -1,5 +1,5 @@
 'use client';
-import { combatRollBreakdown } from '@/lib/rules/combat-rolls';
+import { combatRollBreakdown, combatStats } from '@/lib/rules/combat-rolls';
 import { equipmentStats, effectiveSavingThrow } from '@/lib/rules/equipment-effects';
 
 import {WarlockPowers} from './warlock-powers';
@@ -56,28 +56,32 @@ export function CombatRolls({ c, selection }: {
   selection: Pick<RollSelection, 'selected' | 'onSelect'>;
 }) {
   const { selected, onSelect } = selection;
-  const stats = equipmentStats(c);
-  const rolls = [{ name: '先攻', value: stats.initiative }];
+  const stats = combatStats(c);
+  const rolls: { name: string; kind: 'initiative' | 'spellAttack' | 'spellDc' }[] = [
+    { name: '先攻', kind: 'initiative' },
+  ];
   if (c.spellcastingAbility || stats.spellAttack !== 0) {
-    rolls.push({ name: '法術命中', value: stats.spellAttack });
+    rolls.push({ name: '法術命中', kind: 'spellAttack' });
   }
+  if (stats.spellDc > 0) rolls.push({ name: '法術 DC', kind: 'spellDc' });
   const current = rolls.find(r => r.name === selected);
-  const parts = current ? combatRollBreakdown(c, stats, current.name === '先攻' ? 'initiative' : 'spellAttack') : [];
+  const parts = current ? combatRollBreakdown(c, stats, current.kind) : [];
+  const format = (kind: typeof rolls[number]['kind']) => kind === 'spellDc' ? String(stats[kind]) : sign(stats[kind]);
   return (
     <>
-      <div role="group" aria-label="先攻與法術命中加值" className="flex flex-wrap gap-2">
+      <div role="group" aria-label="先攻與施法數值" className="grid auto-cols-fr grid-flow-col gap-2">
         {rolls.map(r => (
           <button key={r.name} type="button" aria-pressed={selected === r.name}
             onClick={() => onSelect(selected === r.name ? null : r.name)}
-            className="flex min-h-11 flex-auto items-center justify-between gap-2 rounded-card border border-border-2 bg-surface-1 px-3 text-ui text-text-primary aria-pressed:border-gold aria-pressed:bg-gold/10">
-            {r.name}<strong className="text-lg tabular-nums text-gold">{sign(r.value)}</strong>
+            className="flex min-h-11 flex-col items-center justify-center rounded-card border border-border-2 bg-surface-1 px-1 py-1.5 text-small text-text-primary aria-pressed:border-gold aria-pressed:bg-gold/10">
+            {r.name}<strong className="text-lg tabular-nums text-gold">{format(r.kind)}</strong>
           </button>
         ))}
       </div>
       {current && (
         <p aria-live="polite" className="mt-1.5 px-1 text-small tabular-nums text-text-secondary">
-          {parts.map(({ label, value }) => `${label} ${sign(value)}`).join(' · ')}
-          {parts.length > 1 && <> = <strong className="text-gold">{sign(current.value)}</strong></>}
+          {parts.map(({ label, value }) => `${label} ${label === '基礎' ? value : sign(value)}`).join(' · ')}
+          {parts.length > 1 && <> = <strong className="text-gold">{format(current.kind)}</strong></>}
         </p>
       )}
     </>
@@ -111,7 +115,7 @@ export function DecisionView({
   const adjustHp = (d: number) =>
     hpUndo.adjust(d, { currentHp: c.currentHp, tempHp: c.tempHp });
   // 需要專注的法術才是候選——列出全部只會讓玩家在一堆不相干的法術裡找。
-  const concentrationCandidates = c.spells.filter((s) => s.concentration);
+  const concentrationCandidates = [...c.cantrips, ...c.spells.filter(s => s.prepared)].filter(s => s.concentration);
   const ac = computeAc(c);
 
   // 各區段先組成節點，再由兩套版型分別排列——內容是同一批，只是重新分配。
@@ -123,7 +127,7 @@ export function DecisionView({
         first
         trailing={persist ? <SyncBadge dirty={dirty} error={syncError} /> : undefined}
       >
-        <ParchmentCard className="p-3">
+        <ParchmentCard className="@container p-3">
           <div className="flex flex-wrap items-center">
             <HpColumn
               c={c}
@@ -154,45 +158,48 @@ export function DecisionView({
                 </span>
               </span>
             </div>
-              <span className="mt-1 max-w-[86px] truncate text-eyebrow text-text-secondary">
+              <span className="mt-1 max-w-[86px] text-center [overflow-wrap:anywhere] text-eyebrow text-text-secondary">
                 {ac.label}
               </span>
             </div>
 
-            <span className="mx-2 hidden h-[100px] w-px bg-border/40 medium:block" />
+            {(c.concentrationSpell || concentrationCandidates.length > 0) && (
+              <>
+                <span className="mx-2 hidden h-[100px] w-px bg-border/40 @[350px]:block" />
 
-            {/* 專注 */}
-            <div className="mt-3 flex w-full flex-col items-center border-t border-border/40 pt-3 medium:mt-0 medium:w-auto medium:flex-1 medium:border-t-0 medium:pt-0">
-              <span className="font-label text-eyebrow tracking-[1.5px] text-section-label">
-                CONCENTRATION
-              </span>
-              {c.concentrationSpell ? (
-                <>
-                  <span className="mt-1 text-center text-body text-gold">
-                    {c.concentrationSpell}
+                {/* 專注 */}
+                <div className="mt-3 flex w-full flex-col items-center border-t border-border/40 pt-3 @[350px]:mt-0 @[350px]:w-auto @[350px]:flex-1 @[350px]:border-t-0 @[350px]:pt-0">
+                  <span className="font-label text-eyebrow tracking-[1.5px] text-section-label">
+                    CONCENTRATION
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => characterActions.setConcentration(null)}
-                    className="mt-1.5 min-h-9 rounded-chip border border-border px-3 text-small text-text-secondary"
-                  >
-                    結束專注
-                  </button>
-                </>
-              ) : (
-                <>
-                  <span className="mt-1 text-ui text-text-secondary">未專注</span>
-                  <button
-                    type="button"
-                    onClick={() => setPickConcentration(true)}
-                    disabled={concentrationCandidates.length === 0}
-                    className="mt-1.5 min-h-9 rounded-chip border border-border px-3 text-small text-text-primary disabled:opacity-40"
-                  >
-                    選擇專注法術
-                  </button>
-                </>
-              )}
-            </div>
+                  {c.concentrationSpell ? (
+                    <>
+                      <span className="mt-1 text-center text-body text-gold">
+                        {c.concentrationSpell}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => characterActions.setConcentration(null)}
+                        className="mt-1.5 min-h-9 rounded-chip border border-border px-3 text-small text-text-secondary"
+                      >
+                        結束專注
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <span className="mt-1 text-ui text-text-secondary">未專注</span>
+                      <button
+                        type="button"
+                        onClick={() => setPickConcentration(true)}
+                        className="mt-1.5 min-h-9 rounded-chip border border-border px-3 text-small text-text-primary disabled:opacity-40"
+                      >
+                        選擇專注法術
+                      </button>
+                    </>
+                  )}
+                </div>
+              </>
+            )}
           </div>
 
           {mobile && (
@@ -265,7 +272,7 @@ export function DecisionView({
                   label={`${s.level} 環法術位`} singleStep
                   onChange={(d) => characterActions.adjustSpellSlot(s.level, d)}
                 />
-                <span className="ml-auto shrink-0 whitespace-nowrap text-ui tabular-nums text-gold">
+                <span className={`ml-auto shrink-0 whitespace-nowrap text-ui tabular-nums ${s.used >= s.total ? 'text-text-secondary' : 'text-gold'}`}>
                   {s.total - s.used}/{s.total}
                 </span>
               </div>
@@ -278,7 +285,7 @@ export function DecisionView({
                 {r.display === 'number' ? (
                   <span className="flex items-center gap-2">
                     <StepBtn label={`${r.name} 減 1`} onClick={() => characterActions.adjustResource(r.name, -1, r.subclassFeatureKey)}>−1</StepBtn>
-                    <span className="text-ui tabular-nums text-gold">
+                    <span className={`text-ui tabular-nums ${r.current ? 'text-gold' : 'text-text-secondary'}`}>
                       {r.current}/{r.max} {r.unit}
                     </span>
                     <StepBtn label={`${r.name} 加 1`} onClick={() => characterActions.adjustResource(r.name, 1, r.subclassFeatureKey)}>+1</StepBtn>
@@ -291,7 +298,7 @@ export function DecisionView({
                       label={r.name}
                       onChange={(d) => characterActions.adjustResource(r.name, d, r.subclassFeatureKey)}
                     />
-                    <span className="ml-auto shrink-0 whitespace-nowrap text-ui tabular-nums text-gold">
+                    <span className={`ml-auto shrink-0 whitespace-nowrap text-ui tabular-nums ${r.current ? 'text-gold' : 'text-text-secondary'}`}>
                       {r.current}/{r.max}
                       {r.dieFaces > 0 && ` · d${r.dieFaces}`}
                     </span>
@@ -379,6 +386,24 @@ export function DecisionView({
     <>
       {/* compact（<600）單欄；medium（600–840）沿用單欄但置中限寬 600。 */}
       <div className="mx-auto w-full max-w-[600px] px-4 min-[840px]:hidden">
+        <nav aria-label="行動頁快速定位" className="sticky top-0 z-10 mb-2 flex border-b border-border-2 bg-surface-0">
+          {[
+            ['STATUS', '狀態'], ...(resources ? [['RESOURCES', '資源']] : []),
+            ['ACTION', '動作'], ['BONUS ACTION', '附贈'], ['REACTION', '反應'], ['CHECKS', '檢定'],
+          ].map(([section, label]) => (
+            <button type="button" key={section}
+              className="min-h-11 flex-1 text-small font-semibold text-text-secondary hover:text-gold focus-visible:text-gold"
+              onClick={event => {
+                const nav = event.currentTarget.closest('nav');
+                const target = nav?.parentElement?.querySelector<HTMLElement>(`[data-section="${section}"]`);
+                if (!target || !nav) return;
+                target.style.scrollMarginTop = `${nav.offsetHeight}px`;
+                target.querySelector('button')?.focus({ preventScroll: true });
+                target.scrollIntoView({ block: 'start' });
+              }}
+            >{label}</button>
+          ))}
+        </nav>
         {status(true)}
         {resources}
         {movement}
@@ -387,21 +412,20 @@ export function DecisionView({
         {rest}
       </div>
 
-      {/* expanded（≥840）三欄，對照 Flutter 的 _ThreeColumnLayout：
-          欄 1 狀態/資源/移動/休息、欄 2 動作、欄 3 檢定。各欄獨立捲動。
-          動作經濟在單欄時三段連續，三欄時「動作」獨占欄 2、
-          「附贈／反應」與檢定共用欄 3——與 Flutter 的旗標拆法相同。 */}
-      <div className="hidden gap-4 px-4 min-[840px]:flex min-[840px]:items-start">
-        <div className="min-w-0 flex-1">
+      {/* 中型視窗讓三種動作共用右欄，寬螢幕再將附贈、反應和檢定獨立成欄。 */}
+      <div className="hidden items-start gap-4 px-4 min-[840px]:grid min-[840px]:grid-cols-2 min-[1199px]:grid-cols-3">
+        <div className="min-w-0">
           {status(false)}
           {resources}
           {movement}
           {rest}
         </div>
-        <div className="min-w-0 flex-1">{actionOnly}</div>
-        <div className="min-w-0 flex-1">
-          {bonusReaction}
-          {checks(true)}
+        <div className="min-w-0 min-[1199px]:contents">
+          <div className="min-w-0">{actionOnly}</div>
+          <div className="min-w-0">
+            {bonusReaction}
+            {checks(true)}
+          </div>
         </div>
       </div>
 

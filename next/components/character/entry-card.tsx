@@ -14,6 +14,8 @@ export function EntryCard({
   badge,
   title,
   subtitle = '',
+  detail,
+  expandedAction,
   meta,
   metaArrow = false,
   value,
@@ -28,6 +30,8 @@ export function EntryCard({
   title: string;
   subtitle?: string;
   /** 右上資訊（射程、命中…）。 */
+  detail?: ReactNode;
+  expandedAction?: ReactNode;
   meta?: string | null;
   /** meta 前是否顯示箭頭（表示射程／方向）。 */
   metaArrow?: boolean;
@@ -45,7 +49,7 @@ export function EntryCard({
   borderless?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const expandable = Boolean(description || footnote);
+  const expandable = Boolean(description || footnote || expandedAction);
 
   const header = (
     <div className="flex items-center px-3.5 py-3">
@@ -60,26 +64,27 @@ export function EntryCard({
       </span>
 
       <span className="ml-3 min-w-0 flex-1">
-        <span className="block truncate text-body font-semibold text-text-primary">
+        <span className="block [overflow-wrap:anywhere] text-body font-semibold text-text-primary">
           {title}
         </span>
         {subtitle && (
-          <span className="font-label block truncate text-tiny text-text-primary/70">
+          <span className="font-label block [overflow-wrap:anywhere] text-tiny text-text-primary/70">
             {subtitle}
           </span>
         )}
+        {detail}
       </span>
 
       {(meta || value) && (
-        <span className="ml-3 flex shrink-0 flex-col items-end">
+        <span className="ml-2 flex max-w-[40%] shrink-0 flex-col items-end text-right [overflow-wrap:anywhere]">
           {meta && (
-            <span className="flex items-center text-small text-text-primary/70">
+            <span className="flex items-center text-small font-semibold tabular-nums text-gold">
               {metaArrow && <span className="mr-0.5 text-small">→</span>}
               {meta}
             </span>
           )}
           {value && (
-            <span className={`font-display mt-0.5 text-[18px] font-bold ${valueClass}`}>
+            <span className={`mt-0.5 text-body font-bold tabular-nums ${valueClass}`}>
               {value}
             </span>
           )}
@@ -111,6 +116,7 @@ export function EntryCard({
 
       {expanded && (
         <div className="border-t border-border bg-surface-0 px-4 pb-4 pt-3.5">
+          {expandedAction}
           {description && (
             <p className="whitespace-pre-wrap break-words text-body leading-[1.75] text-text-primary">
               {description}

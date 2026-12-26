@@ -1,4 +1,5 @@
 'use client';
+import { spellSummary } from '@/lib/rules/spell-summary';
 import { effectiveAbility } from '@/lib/rules/equipment-effects';
 
 import {affinityMatches,affinity,innateActive} from '@/lib/rules/sorcerer';
@@ -28,6 +29,7 @@ export function SpellCard({
   characterLevel = 1,
   character,
   interactive = true,
+  combat = false,
   emphasize = false,
   borderless = false,
 }: {
@@ -35,6 +37,7 @@ export function SpellCard({
   characterLevel?: number;
   character?: Character;
   interactive?: boolean;
+  combat?: boolean;
   /** 金色強調徽章（已備法術、附贈／反應法術）。 */
   emphasize?: boolean;
   borderless?: boolean;
@@ -46,18 +49,35 @@ export function SpellCard({
     ? spell.description.replaceAll('1d6', '1d10')
     : display.description;
   const lifeBonus=character&&!spell.homebrewId&&/Cure Wounds|Healing Word|Prayer of Healing|Mass Heal|^Heal$/.test(spell.nameEn)?discipleHealingBonus(character,spell.level):0;
-  const hasDamage = damage.length > 0;
+  const summary = combat && character ? spellSummary(character, spell, damage, description) : null;
+  const active = character?.concentrationSpell === spell.name;
+  const range = spell.range ? withGridSquares(spell.range) : null;
   return (
     <> <EntryCard
       borderless={borderless}
       badge={spell.level === 0 ? '戲' : String(spell.level)}
       title={spell.name}
       subtitle={[spell.nameEn, spell.homebrewId ? '自創法術' : '', spell.castingSources?.some(s=>s.free==='atWill')?'最低環隨意施放':''].filter(Boolean).join(' · ')}
-      // 射程附上格數——跑團在方格圖上跑，省掉「60 除以 5」這步心算。
-      meta={spell.range ? withGridSquares(spell.range) : null}
-      metaArrow={spell.range.length > 0}
-      value={hasDamage ? damage : null}
-      valueClass={hasDamage ? damageClass(spell.damageType) : 'text-gold-dim'}
+      detail={combat && (range || spell.concentration) && (
+        <span className="mt-1 flex flex-wrap items-center gap-x-2 text-small text-text-secondary">
+          {range && <span>→ {range}</span>}
+          {spell.concentration && (
+            <span className={active ? 'rounded-chip bg-gold/10 px-1 text-gold' : 'text-gold-dim'}>
+              {active ? '◆ 專注中' : '◇ 專注'}
+            </span>
+          )}
+        </span>
+      )}
+      expandedAction={combat && interactive && character && spell.concentration && (
+        <button type="button" className="mb-2 min-h-11 rounded-chip border border-gold-dim px-3 text-ui text-gold"
+          onClick={() => characterActions.setConcentration(active ? null : spell.name)}>
+          {active ? '結束專注' : character.concentrationSpell ? `改為專注此法術（結束「${character.concentrationSpell}」）` : '開始專注'}
+        </button>
+      )}
+      meta={summary ? summary.meta : range}
+      metaArrow={!combat && !!range}
+      value={summary ? summary.value : damage}
+      valueClass={combat ? 'text-gold' : damageClass(spell.damageType)}
       description={[spell.homebrewId ? `施法：${spell.castingTime}${spell.concentration ? ' · 需要專注' : ''}` : '', description, lifeBonus?`生命門徒：使用 ${spell.level} 環法術位時，每個目標在施放回合額外恢復 ${lifeBonus} HP（加在基本治療量之外）。升環時為 2＋實際法術位環數；免費施放不適用。`:''].filter(Boolean).join('\n\n') || null}
       footnote={[spell.alwaysPrepared ? '始終準備 · 不占職業已備名額' : '', spell.castingSources?.length ? spell.castingSources.map(s=>`${s.title}${s.ability?` · ${s.ability}`:''}${s.free==='atWill'?' · 最低環無限施放':s.free?` · ${s.free==='short'?'短休或長休':'長休'}恢復一次免費施放`:''}`).join('；') : spell.spellAbility ? `施法屬性：${spell.spellAbility}` : '', spell.rulesSource ? `${spell.rulesSource.edition} · ${spell.rulesSource.source}` : '', spell.upgrade].filter(Boolean).join(' · ') || null}
       emphasizeBadge={emphasize}

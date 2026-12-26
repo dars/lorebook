@@ -67,3 +67,18 @@ it('法術命中依施法屬性、熟練與生效裝備拆解，卸下後同步�
   c.spellcastingAbility = '';
   expect(render(c, '法術命中')).toContain('角色卡法術命中 +7');
 });
+
+it('法術 DC 不帶正號，拆解裝備和天生術法，命中裝備不加到 DC', () => {
+  const c = card();
+  c.classNameEn = 'Sorcerer';
+  c.innateSorceryActive = true;
+  c.spellcastingAbility = 'CHA';
+  c.proficiencyBonus = 2;
+  c.spellDc = 9;
+  c.equipment = [Equipment.parse({ name: '法器', equipped: true, effects: [
+    { kind: 'spellDcBonus', value: 1 }, { kind: 'attackBonus', scope: 'spell', value: 2 },
+  ] })];
+  const text = render(c, '法術 DC');
+  expect(text).toContain('法術 DC11');
+  expect(text).toContain('基礎 8 · 魅力調整值 -1 · 熟練 +2 · 裝備 DC +1 · 天生術法 +1 = 11');
+});
