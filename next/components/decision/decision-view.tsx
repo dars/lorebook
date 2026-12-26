@@ -39,6 +39,9 @@ import { useCharacterSync } from '@/lib/state/sync';
 
 const sign = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
+// 法術位和資源共用欄寬，讓圓點對齊，長名稱則在欄內換行。
+const resourceLabelClass = 'w-[clamp(4rem,38cqw,10rem)] shrink-0 text-small text-text-secondary [overflow-wrap:anywhere]';
+
 type Roll = { name: string; nameEn: string; value: number };
 function useRollSelection() {
   const [tab, setTab] = useState(0);
@@ -242,7 +245,7 @@ export function DecisionView({
 
   const resources = (c.spellSlots.length > 0 || c.resources.length > 0) && (
         <CollapsibleSection en="RESOURCES" cn="資源">
-          <ParchmentCard className="px-4 py-2">
+          <ParchmentCard className="@container px-4 py-2">
             {c.spellSlots.length > 0 && (
               <span className="mt-1 block text-small text-gold">
                 法術位{' '}
@@ -253,7 +256,7 @@ export function DecisionView({
             )}
             {c.spellSlots.map((s) => (
               <div key={`slot-${s.level}`} className="flex items-center gap-3 py-2">
-                <span className="w-14 shrink-0 text-small text-text-secondary">
+                <span className={resourceLabelClass}>
                   {s.level} 環
                 </span>
                 <Pips
@@ -262,14 +265,14 @@ export function DecisionView({
                   label={`${s.level} 環法術位`} singleStep
                   onChange={(d) => characterActions.adjustSpellSlot(s.level, d)}
                 />
-                <span className="ml-auto text-ui tabular-nums text-gold">
+                <span className="ml-auto shrink-0 whitespace-nowrap text-ui tabular-nums text-gold">
                   {s.total - s.used}/{s.total}
                 </span>
               </div>
             ))}
             {c.resources.map((r) => (
-              <div key={r.subclassFeatureKey ?? r.name} className="flex items-center gap-3 py-2">
-                <span className="w-14 shrink-0 truncate text-small text-text-secondary">
+              <div key={r.subclassFeatureKey ?? r.name} className={`flex items-center gap-x-3 gap-y-1 py-2 ${r.display === 'number' ? 'flex-wrap' : ''}`}>
+                <span className={resourceLabelClass}>
                   {r.name}
                 </span>
                 {r.display === 'number' ? (
@@ -288,7 +291,7 @@ export function DecisionView({
                       label={r.name}
                       onChange={(d) => characterActions.adjustResource(r.name, d, r.subclassFeatureKey)}
                     />
-                    <span className="ml-auto text-ui tabular-nums text-gold">
+                    <span className="ml-auto shrink-0 whitespace-nowrap text-ui tabular-nums text-gold">
                       {r.current}/{r.max}
                       {r.dieFaces > 0 && ` · d${r.dieFaces}`}
                     </span>
