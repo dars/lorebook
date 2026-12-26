@@ -149,7 +149,8 @@ export function SwipeTabs({
       // 於是量到的「內容高」永遠等於當前高度，高度就再也縮不回去。
       // 固定高度模式反過來需要 stretch，讓每頁填滿並各自捲動。
       className={`no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain ${
-        autoHeight ? 'items-start transition-[height] duration-200' : ''
+        // 橫向捲動會讓縱向預設也變成 auto，較高的相鄰分頁就會讓短頁捲進空白。
+        autoHeight ? 'items-start overflow-y-hidden transition-[height] duration-200' : ''
       } ${className}`}
     >
       {children.map((panel, i) => (

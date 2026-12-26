@@ -574,7 +574,7 @@ function ChecksPanel({ c, desktop, selection }: { c: Character; desktop: boolean
                 type="button"
                 aria-pressed={on}
                 onClick={() => onSelect(on ? null : key)}
-                className={`flex min-h-11 items-center justify-between gap-2 rounded-card border px-3 py-2 text-left ${
+                className={`flex min-h-11 items-center justify-between gap-2 rounded-card border px-3 py-2 text-left focus-visible:-outline-offset-4! ${
                   on ? 'border-gold bg-gold/10' : 'border-border-2 bg-surface-1'
                 }`}
               >
