@@ -28,7 +28,6 @@ export function SpellCard({
   characterLevel = 1,
   character,
   interactive = true,
-  badge,
   emphasize = false,
   borderless = false,
 }: {
@@ -36,8 +35,6 @@ export function SpellCard({
   characterLevel?: number;
   character?: Character;
   interactive?: boolean;
-  /** 徽章文字；省略時戲法為「戲」、其餘為環數。 */
-  badge?: string;
   /** 金色強調徽章（已備法術、附贈／反應法術）。 */
   emphasize?: boolean;
   borderless?: boolean;
@@ -53,7 +50,7 @@ export function SpellCard({
   return (
     <> <EntryCard
       borderless={borderless}
-      badge={badge ?? (spell.level === 0 ? '戲' : `${spell.level}`)}
+      badge={spell.level === 0 ? '戲' : String(spell.level)}
       title={spell.name}
       subtitle={[spell.nameEn, spell.homebrewId ? '自創法術' : '', spell.castingSources?.some(s=>s.free==='atWill')?'最低環隨意施放':''].filter(Boolean).join(' · ')}
       // 射程附上格數——跑團在方格圖上跑，省掉「60 除以 5」這步心算。

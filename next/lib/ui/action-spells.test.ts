@@ -10,7 +10,7 @@ function render(spells: Spell[]) {
   return renderToStaticMarkup(createElement(ActionsSection, { c })).replace(/<[^>]+>/g, '');
 }
 
-it('施法與附贈動作各提醒一次，附贈與反應法術顯示環級並排除未準備法術', () => {
+it('施法與附贈動作各提醒一次，附贈與反應法術以純數字顯示環級並排除未準備法術', () => {
   const text = render([
     Spell.parse({ name: '治療傷勢', level: 1 }),
     Spell.parse({ name: '群體治療真言', level: 3, castKind: 'bonus', alwaysPrepared: true }),
@@ -19,8 +19,8 @@ it('施法與附贈動作各提醒一次，附贈與反應法術顯示環級並�
     Spell.parse({ name: '未備反應', level: 1, castKind: 'reaction', prepared: false }),
   ]);
   expect(text.match(/每回合只能消耗一個法術位施法/g)).toHaveLength(2);
-  expect(text).toContain('3環群體治療真言');
-  expect(text).toContain('1環護盾術');
+  expect(text).toContain('3群體治療真言');
+  expect(text).toContain('1護盾術');
   expect(text).not.toContain('未備');
 });
 

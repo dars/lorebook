@@ -234,7 +234,7 @@ export function ActionsSection({
                   onToggle={() => toggleRing('ring.cantrip')}
                 >
                   {cantrips.map((s) => (
-                    <SpellCard character={c} characterLevel={c.level} key={`${s.name}-${s.level}`} spell={s} badge="戲" />
+                    <SpellCard character={c} characterLevel={c.level} key={`${s.name}-${s.level}`} spell={s} />
                   ))}
                 </RingGroup>
               )}
@@ -252,7 +252,6 @@ export function ActionsSection({
                       <SpellCard character={c} characterLevel={c.level}
                         key={`${s.name}-${s.level}`}
                         spell={s}
-                        badge={`${ring}`}
                         emphasize
                       />
                     ))}
@@ -316,7 +315,7 @@ export function ActionsSection({
               <EntryCard badge="贈" title="無附贈動作" subtitle="No Bonus Actions" />
             ) : (
               bonusSpells.map((s) => (
-                <SpellCard character={c} characterLevel={c.level} key={`${s.name}-${s.level}`} spell={s} badge={`${s.level}環`} emphasize />
+                <SpellCard character={c} characterLevel={c.level} key={`${s.name}-${s.level}`} spell={s} emphasize />
               ))
             )}
           </div>
@@ -334,7 +333,7 @@ export function ActionsSection({
             <BardPowers c={c} kind="reaction"/>
             {isBerserker(c)&&c.classNameEn==='Barbarian'&&c.level>=10&&<EntryCard badge="反" title="報復" subtitle="Retaliation" value="1 次近戰攻擊" description="受到 5 呎內生物的傷害時，可用反應以武器或徒手對其進行一次近戰攻擊。"/>}
             {reactionSpells.map((s) => (
-              <SpellCard character={c} characterLevel={c.level} key={`${s.name}-${s.level}`} spell={s} badge={`${s.level}環`} emphasize />
+              <SpellCard character={c} characterLevel={c.level} key={`${s.name}-${s.level}`} spell={s} emphasize />
             ))}
             <EntryCard
               badge="攻"
