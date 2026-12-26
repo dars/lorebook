@@ -48,17 +48,6 @@ function useRollSelection() {
 
 type RollSelection = ReturnType<typeof useRollSelection>;
 
-function RollResult({ roll }: { roll: Roll }) {
-  return (
-    <div aria-live="polite" className="flex items-center justify-between gap-2 rounded-card border border-gold bg-gold/[0.06] px-3 py-2">
-      <span className="text-ui text-text-primary">{roll.name}
-        <span className="ml-1.5 font-label text-eyebrow text-text-secondary">{roll.nameEn}</span>
-      </span>
-      <strong className="shrink-0 text-2xl tabular-nums text-gold">{sign(roll.value)}</strong>
-    </div>
-  );
-}
-
 export function CombatRolls({ c, selection }: {
   c: Character;
   selection: Pick<RollSelection, 'selected' | 'onSelect'>;
@@ -519,9 +508,6 @@ function ChecksPanel({ c, desktop, selection }: { c: Character; desktop: boolean
   const { selected, onSelect, tab, setTab } = selection;
   const tabs = ['能力', '豁免', '技能'];
 
-  // 切頁時清掉選取。以 `分頁:名稱` 當鍵已避免跨頁誤選，但選取結果顯示在分頁
-  // **上方**、不隨分頁切換——切過去之後畫面會是「豁免分頁 ＋ 力量檢定結果」，
-  // 讀起來像「力量豁免」。三個分頁都有同名項目，這種誤讀不會被察覺。
   const changeTab = (i: number) => {
     setTab(i);
     onSelect(null);
@@ -559,11 +545,9 @@ function ChecksPanel({ c, desktop, selection }: { c: Character; desktop: boolean
     })),
   ];
 
-  const check = byTab[tab].find(row => selected === `${tab}:${row.name}`);
   return (
     <>
       {desktop && <div className="mb-2"><CombatRolls c={c} selection={selection} /></div>}
-      {check && <div className="mb-2"><RollResult roll={check} /></div>}
 
       <CharacterTabBar
         tabs={tabs}
