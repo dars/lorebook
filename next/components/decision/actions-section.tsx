@@ -140,6 +140,15 @@ function RingGroup({
   );
 }
 
+function SpellSlotReminder() {
+  return (
+    <p className="flex items-start gap-1.5 text-small text-gold-dim">
+      <span aria-hidden>⚠</span>
+      每回合只能消耗一個法術位施法。戲法與免費施法不計入。
+    </p>
+  );
+}
+
 export function ActionsSection({
   c,
   showAction = true,
@@ -179,14 +188,13 @@ export function ActionsSection({
   const featureCard = (a: (typeof classActions)[number]) => <EntryCard key={a.nameEn} badge={a.kind === 'bonus' ? '贈' : '職'} title={a.name} subtitle={a.nameEn} meta={a.meta} value={a.value} description={a.description} />;
   const attacks = attackEntries(c);
   const cantrips = c.cantrips;
-  const actionSpells = c.spells.filter(
-    (s) => s.level > 0 && s.prepared && s.castKind === 'action',
-  );
+  const preparedSpells = c.spells.filter((s) => s.level > 0 && s.prepared);
+  const actionSpells = preparedSpells.filter((s) => s.castKind === 'action');
   const isCaster = cantrips.length > 0 || actionSpells.length > 0;
   const rings = [...new Set(actionSpells.map((s) => s.level))].sort((a, b) => a - b);
 
-  const bonusSpells = c.spells.filter((s) => s.castKind === 'bonus');
-  const reactionSpells = c.spells.filter((s) => s.castKind === 'reaction');
+  const bonusSpells = preparedSpells.filter((s) => s.castKind === 'bonus');
+  const reactionSpells = preparedSpells.filter((s) => s.castKind === 'reaction');
 
   const castCount = [
     ...(cantrips.length > 0 ? [`戲法 ${cantrips.length}`] : []),
@@ -217,6 +225,7 @@ export function ActionsSection({
               open={!collapsed.has('cat.cast')}
               onToggle={() => toggle('cat.cast')}
             >
+              {actionSpells.length > 0 && <SpellSlotReminder />}
               {cantrips.length > 0 && (
                 <RingGroup
                   label="戲法"
@@ -302,11 +311,12 @@ export function ActionsSection({
             <BardPowers c={c} kind="bonus"/>
             {bonusFeatures.map(featureCard)}
             <PaladinPowers c={c} kind="bonus"/>
+            {bonusSpells.length > 0 && <SpellSlotReminder />}
             {bonusSpells.length + bonusFeatures.length + paladin.filter(p=>p.kind==='bonus').length + bard.filter(p=>p.kind==='bonus').length === 0 && c.classNameEn !== 'Barbarian' && c.classNameEn !== 'Monk' && c.classNameEn !== 'Sorcerer' && !hasInvocation(c,'Pact of the Blade') && !(c.classNameEn==='Ranger'&&c.level>=14) && !(c.classNameEn==='Rogue'&&c.level>=2) && !(c.classNameEn==='Druid'&&c.level>=2) ? (
               <EntryCard badge="贈" title="無附贈動作" subtitle="No Bonus Actions" />
             ) : (
               bonusSpells.map((s) => (
-                <SpellCard character={c} characterLevel={c.level} key={`${s.name}-${s.level}`} spell={s} badge="贈" emphasize />
+                <SpellCard character={c} characterLevel={c.level} key={`${s.name}-${s.level}`} spell={s} badge={`${s.level}環`} emphasize />
               ))
             )}
           </div>
@@ -324,7 +334,7 @@ export function ActionsSection({
             <BardPowers c={c} kind="reaction"/>
             {isBerserker(c)&&c.classNameEn==='Barbarian'&&c.level>=10&&<EntryCard badge="反" title="報復" subtitle="Retaliation" value="1 次近戰攻擊" description="受到 5 呎內生物的傷害時，可用反應以武器或徒手對其進行一次近戰攻擊。"/>}
             {reactionSpells.map((s) => (
-              <SpellCard character={c} characterLevel={c.level} key={`${s.name}-${s.level}`} spell={s} badge="盾" emphasize />
+              <SpellCard character={c} characterLevel={c.level} key={`${s.name}-${s.level}`} spell={s} badge={`${s.level}環`} emphasize />
             ))}
             <EntryCard
               badge="攻"
