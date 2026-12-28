@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { previewAt, previewSlots } from '@/lib/rules/upcast';
+import { customPreviewRow, previewAt, previewSlots } from '@/lib/rules/upcast';
 import { spellCombat, type SpellCombat } from '@/lib/catalog/spell-combat';
 import { spellSummary } from '@/lib/rules/spell-summary';
 import { effectiveAbility } from '@/lib/rules/equipment-effects';
@@ -56,9 +56,10 @@ export function SpellCard({
     : display.description;
   const lifeBonus=character&&!spell.homebrewId&&/^(?:Mass )?(?:Cure Wounds|Healing Word|Prayer of Healing|Heal)$/.test(row?.nameEn ?? spell.nameEn)?discipleHealingBonus(character,spell.level):0;
   const summary = character ? spellSummary(character, spell, damage, description) : null;
-  const slots = character ? previewSlots(character, row) : [];
-  const preview = character && row && slots.length > 0 && (
-    <SlotPreview key={row.id} character={character} spell={spell} row={row} slots={slots} life={lifeBonus > 0} />
+  const previewRow = row ?? customPreviewRow(spell);
+  const slots = character ? previewSlots(character, previewRow) : [];
+  const preview = character && previewRow && slots.length > 0 && (
+    <SlotPreview key={previewRow.id} character={character} spell={spell} row={previewRow} slots={slots} life={lifeBonus > 0} />
   );
   const active = character?.concentrationSpell === spell.name;
   const concentrationAction = combat && interactive && character && spell.concentration && (
@@ -117,7 +118,7 @@ function SlotPreview({ character, spell, row, slots, life }: {
   return (
     <section aria-label="升環試算" className="mb-3 border-b border-border pb-3">
       <div className="flex flex-wrap items-center justify-between gap-1 text-small">
-        <span className="font-semibold text-gold">升環試算</span>
+        <span className="font-semibold text-gold">升環試算{spell.homebrewId && ' · SRD 5.2'}</span>
         <span className="text-text-secondary">剩餘／總數 · 不扣法術位</span>
       </div>
       <div className="my-2 grid grid-cols-[repeat(auto-fit,minmax(3.25rem,1fr))] gap-1.5">

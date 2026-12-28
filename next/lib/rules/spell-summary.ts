@@ -4,7 +4,7 @@ import { abilityKey, equipmentAttackBonus, equipmentSpellDcBonus } from './equip
 import { combatStats } from './combat-rolls';
 import { spellAttackFor, spellSaveDcFor } from './ability';
 
-const damageNames: Record<string, string> = {
+export const damageNames: Record<string, string> = {
   radiant: '光耀', necrotic: '黯蝕', fire: '火焰', cold: '寒冷', lightning: '閃電',
   thunder: '雷鳴', acid: '強酸', poison: '毒素', psychic: '心靈', force: '力場',
   piercing: '穿刺', bludgeoning: '鈍擊', slashing: '揮砍', healing: '治療',

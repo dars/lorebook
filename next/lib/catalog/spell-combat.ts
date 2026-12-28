@@ -38,6 +38,20 @@ for (const [alias, nameEn] of [
   if (row && !chinese.has(alias)) chinese.set(alias, row);
 }
 
+// 自創法術只比對試算來源，不改變原本的戰鬥摘要、授予來源或法術身分。
+export function matchingCustomSpell(spell: Spell) {
+  if (!spell.homebrewId || spell.level < 1) return;
+  const source = spell.rulesSource;
+  if (source?.edition && source.edition !== '2024') return;
+  const en = normalize(spell.nameEn).replace(/\s+/g, ' ');
+  const name = spell.name.trim();
+  const translated = chinese.get(name);
+  const row = en ? english.get(en) : translated ?? english.get(normalize(name));
+  if (!row || row.level !== spell.level || (translated && translated !== row)) return;
+  if (source?.catalogId && source.catalogId !== row.id) return;
+  return row;
+}
+
 export function spellCombat(spell: Pick<Spell, 'name' | 'nameEn' | 'level' | 'rulesSource' | 'homebrewId'>) {
   if (spell.homebrewId || (spell.rulesSource?.edition && spell.rulesSource.edition !== '2024')) return;
   const id = spell.rulesSource?.catalogId;

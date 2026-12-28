@@ -1,6 +1,6 @@
-import type { SpellCombat } from '@/lib/catalog/spell-combat';
+import { matchingCustomSpell, type SpellCombat } from '@/lib/catalog/spell-combat';
 import type { Character, Spell } from '@/lib/domain/character';
-import { effectText, spellNumbers } from './spell-summary';
+import { damageNames, effectText, spellNumbers } from './spell-summary';
 
 // 改編自 Wizards of the Coast LLC 的 System Reference Document 5.2.1 (CC BY 4.0)
 // https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf
@@ -130,6 +130,44 @@ const rules: Record<string, Rule> = {
   "Etherealness": { describe: (_, d) => d ? `至多 ${3 * d} 個目標（含自己）` : '僅限自己' },
   "Dominate Monster": { describe: l => `專注至多 ${l === 8 ? 1 : 8} 小時` },
 };
+
+const cleanRoll = (s: string) => s.toLowerCase().replace(/\s/g, '').replaceAll('＋', '+').replaceAll('−', '-');
+const rolls = (s: string) => (s.match(/\d+\s*d\s*\d+(?:\s*[+＋−-]\s*\d+)?/gi) ?? []).map(cleanRoll);
+
+// 只讀取角色當初選用的快照。舊資料的骰式常只出現在說明裡，升環段落須分開看。
+export function customPreviewRow(spell: Spell) {
+  const row = matchingCustomSpell(spell);
+  if (!row) return;
+  const rule = rules[row.nameEn];
+  if (!rule) return;
+  const effects = row.effects ?? [];
+  const primary = effects[0];
+  const damage = cleanRoll(spell.damage);
+  if (damage && damage !== cleanRoll(primary?.roll ?? '')) return;
+  const type = spell.damageType.trim().toLowerCase();
+  const types = primary?.kind === 'heal' ? ['healing'] : primary?.types ?? [];
+  if (type && !types.some(t => type === t || type === damageNames[t])) return;
+
+  const [base, ...higher] = spell.description.split(/升環|更高環|使用更高|At Higher Levels|Using a Higher-Level/i);
+  const damageTypes = effects.flatMap(e => e.types ?? []);
+  for (const [key, label] of Object.entries(damageNames)) {
+    if (key === 'healing' || damageTypes.includes(key)) continue;
+    if (base.includes(label + '傷害') || base.toLowerCase().includes(key + ' damage')) return;
+  }
+  const baseRolls = effects.flatMap(e => rolls(e.roll));
+  if (rolls(base).some(r => !baseRolls.includes(r))) return;
+  const upgrade = [...higher, spell.upgrade].join(' ').trim();
+  if (upgrade) {
+    if (/不能升環|不可升環|無法升環|沒有額外效果|不增加|每[二兩2]環/.test(spell.upgrade + ' ' + spell.description)) return;
+    if (/(Scorching Ray|Magic Missile)/.test(row.nameEn) && /[二兩三四五2-9]\s*[道發枚]/.test(upgrade)) return;
+    const increments = rule.dice?.flatMap((step, i) => {
+      const sides = effects[i]?.roll.match(/d(\d+)/)?.[1];
+      return step && sides ? [step + 'd' + sides] : [];
+    }) ?? [];
+    if (rolls(upgrade).some(r => !increments.includes(r))) return;
+  }
+  return row;
+}
 
 export function previewSlots(c: Character, row?: SpellCombat) {
   if (!row || !rules[row.nameEn]) return [];
