@@ -20,7 +20,7 @@ const CHOICES: Record<string, ChoiceSpec[]> = {
   ],
   Cleric: [
     [1, 'divine-order', '神聖職責 Divine Order：二選一', '守護者 Protector：軍用武器熟練與重甲訓練；或奇術師 Thaumaturge：額外選 1 個牧師戲法，奧秘／宗教檢定獲得感知修正加值（至少 +1）。額外戲法不占基本戲法名額。', 'classOption', 37],
-    [7, 'blessed-strikes', '祝福打擊 Blessed Strikes：二選一', '神聖打擊 Divine Strike：每回合一次武器命中可加 1d8 黯蝕或光輝傷害；或強效施法 Potent Spellcasting：牧師戲法傷害加感知修正。14 級強化原先選擇，不再新選。', 'classOption', 38],
+    [7, 'blessed-strikes', '祝福打擊 Blessed Strikes：二選一', '神聖打擊 Divine Strike：每回合一次武器命中可加 1d8 黯蝕或光耀傷害；或強效施法 Potent Spellcasting：牧師戲法傷害加感知修正。14 級強化原先選擇，不再新選。', 'classOption', 38],
   ],
   Druid: [
     [1, 'primal-order', '原初職責 Primal Order：二選一', '術法師 Magician：額外選 1 個德魯伊戲法，奧秘／自然檢定加感知修正（至少 +1）；或守衛 Warden：軍用武器熟練與中甲訓練。額外戲法不占基本名額。', 'classOption', 42],

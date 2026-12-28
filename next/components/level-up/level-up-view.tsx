@@ -19,7 +19,7 @@ import { useFormDraft } from '@/lib/hooks/use-form-draft';
 import type { Character } from '@/lib/domain/character';
 import type { CatalogClassFeature, CatalogFeat, CatalogSubclass } from '@/lib/catalog/types';
 import type { CustomSubclass } from '@/lib/subclasses/types';
-import { ftFlattenEntries } from '@/lib/catalog/fivetools';
+import { catalogText } from '@/lib/catalog/fivetools';
 import { FEAT_DESC_MAX, FEAT_NAME_MAX } from '@/lib/domain/character';
 import {
   EPIC_BOON_LEVEL,
@@ -209,7 +209,7 @@ function LevelUpForm({
     name: initial.classNameEn === 'Paladin' ? PALADIN_NAMES[f.eng_name ?? ''] ?? f.name : f.name,
     nameEn: f.eng_name ?? '',
     source,
-    description: ftFlattenEntries((f.data.entries as unknown[]) ?? []),
+    description: catalogText((f.data.entries as unknown[]) ?? []),
     // 內容庫來源，必然不是自創。
     isCustom: false,
   });

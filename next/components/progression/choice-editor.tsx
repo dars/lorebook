@@ -1,4 +1,5 @@
 'use client';
+import { spellName } from '@/lib/catalog/character-labels';
 import { normalizePreparedSelections } from '@/lib/rules/progression/granted-spells';
 import { matchesChoiceSpell } from '@/lib/spells/choice-catalog';
 import { previewPreparation } from '@/lib/rules/progression/choice-spells';
@@ -100,7 +101,7 @@ function Group({ group: g, character: c, value, onChange, context, issues, prepa
     };
     const toggle = (id: string) => onChange(value.includes(id) ? value.filter(v => v !== id) : g.count === 1 ? [id] : [...value, id]);
     const picked = value.map(v => g.kind === 'form' ? formName(v) : g.options.find(o => o.id === v)?.name ?? '待確認項目').join('、');
-    const preview = [...(preparation?.manual.map(s => s.name) ?? []), picked].filter(Boolean).join('、');
+    const preview = [...(preparation?.manual.map(spellName) ?? []), picked].filter(Boolean).join('、');
     return <div id={`choice-${g.id}`} className="scroll-mt-4 py-1">
     <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-11 w-full items-center gap-2 text-left"><span aria-hidden className="disclosure-chevron" /><span className="min-w-0 flex-1"><span className="text-ui font-semibold text-text-primary">{g.title}</span><span className="ml-2 text-small text-text-secondary">{preview || '尚未選擇'}</span></span><span className={`shrink-0 text-small ${issues.length ? 'text-text-secondary' : 'text-gold'}`}>{preparation ? `一般 ${preparation.ordinary} / ${preparation.cap}` : `${value.length}/${g.count}`}</span></button>
     {open && <div className="pb-3 pl-5">

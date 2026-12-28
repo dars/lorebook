@@ -1,4 +1,5 @@
 'use client';
+import { spellName, spellText } from '@/lib/catalog/character-labels';
 import { useState } from 'react';
 import { customPreviewRow, previewAt, previewSlots } from '@/lib/rules/upcast';
 import { spellCombat, type SpellCombat } from '@/lib/catalog/spell-combat';
@@ -49,10 +50,11 @@ export function SpellCard({
   const type = row?.effects?.[0]?.types;
   const affinitySpell = !spell.damageType && type?.length === 1 ? { ...spell, damageType: type[0] } : spell;
   const rangerMark=!!character&&character.classNameEn==='Ranger'&&isHuntersMark(spell);
-  const display = cantripDisplay(spell, character?.level ?? characterLevel, character);
+  const text = spellText(spell);
+  const display = cantripDisplay({ ...spell, description: text }, character?.level ?? characterLevel, character);
   const damage = rangerMark ? markDie(character!) : display.damage;
   const description = rangerMark && character!.level >= 20
-    ? spell.description.replaceAll('1d6', '1d10')
+    ? text.replaceAll('1d6', '1d10')
     : display.description;
   const lifeBonus=character&&!spell.homebrewId&&/^(?:Mass )?(?:Cure Wounds|Healing Word|Prayer of Healing|Heal)$/.test(row?.nameEn ?? spell.nameEn)?discipleHealingBonus(character,spell.level):0;
   const summary = character ? spellSummary(character, spell, damage, description) : null;
@@ -73,7 +75,7 @@ export function SpellCard({
     <> <EntryCard
       borderless={borderless}
       badge={spell.level === 0 ? '戲' : String(spell.level)}
-      title={spell.name}
+      title={spellName(spell)}
       subtitle={[spell.nameEn, spell.homebrewId ? '自創法術' : '', spell.castingSources?.some(s=>s.free==='atWill')?'最低環隨意施放':''].filter(Boolean).join(' · ')}
       detail={summary && (range || (combat && spell.concentration)) && (
         <span className="mt-1 flex flex-wrap items-center gap-x-2 text-small text-text-secondary">

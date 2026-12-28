@@ -22,7 +22,7 @@ export function MonkPowers({c,kind}:{c:Character;kind:MonkPower['kind']}){
  if(c.classNameEn!=='Monk')return null;
  const update=(fn:(c:Character)=>Character)=>useCharacterStore.getState().update(current=>current.id===c.id?fn(current):current);
  return <div className="text-small">
- {kind==='other'&&<p className="pb-2 text-gold">專注 {focusResource(c)?.current??0}/{focusResource(c)?.max??0} · 專注豁免 DC {focusDc(c)} · 武藝 1d{martialDie(c.level)}</p>}
+ {kind==='other'&&<p className="pb-2 text-gold">專注 {focusResource(c)?.current??0}/{focusResource(c)?.max??0} · 專注豁免 DC {focusDc(c)} · 武術 1d{martialDie(c.level)}</p>}
  {monkPowers(c).filter(p=>p.kind===kind).map(p=><Power key={p.id} c={c} p={p}/>)}
  {kind==='bonus'&&openHand(c)&&c.level>=11&&<p className="py-2 text-text-secondary">迅捷步伐：使用其他附贈動作後，可立即再用疾步如風；免費版不扣專注，強化版仍花1點。</p>}
  {kind==='other'&&c.monkSuperiorDefense&&<div className="py-2 text-gold">卓絕防禦啟用中 · 抗力場以外全部傷害<button type="button" onClick={()=>update(c=>({...c,monkSuperiorDefense:false}))} className="min-h-11 px-3 underline">結束效果</button></div>}

@@ -1,3 +1,4 @@
+import { creatureLabel, sizeLabel, subclassName, featureSource, featureName, spellName, spellText } from '@/lib/catalog/character-labels';
 import { damageLabel } from '@/lib/rules/damage-labels';
 import { featureDescription, propertyDetail, masteryDetail, weaponInfo } from '@/lib/rules/weapon-labels';
 import { skillLabel } from '@/lib/rules/skill-label';
@@ -45,12 +46,12 @@ export function CharacterPrintSheet({ c }: { c: Character }) {
       <div>
       <header className={styles.header}>
         <div><p className={styles.eyebrow}>LOREBOOK · 冒險者卷宗</p><h1>{c.name}</h1>{c.nameEn && <p>{c.nameEn}</p>}</div>
-        <strong><ClassIcon name={c.className} className={styles.classEmblem} />{c.className} · {c.level} 級{c.subclass && <small>{c.subclass}</small>}</strong>
+        <strong><ClassIcon name={c.className} className={styles.classEmblem} />{c.className} · {c.level} 級{c.subclass && <small>{subclassName(c)}</small>}</strong>
       </header>
       <dl className={styles.facts}>
         {[
           ['物種', c.species], ['背景', c.background], ['陣營', c.alignment],
-          ['生物類型', c.creatureType], ['體型', c.size], ['信仰', c.deity],
+          ['生物類型', creatureLabel(c.creatureType)], ['體型', sizeLabel(c.size)], ['信仰', c.deity],
         ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || '—'}</dd></div>)}
       </dl>
       </div>
@@ -138,8 +139,8 @@ export function CharacterPrintSheet({ c }: { c: Character }) {
       </Section>
 
       {c.features.length > 0 && <Section title="特性與專長" newPage>{c.features.map((feature, i) => <PrintEntry key={i} text={featureDescription(feature)}>
-        <h3>{feature.name}{feature.isCustom && '（自創）'}</h3>
-        <p className={styles.meta}>{[featureSubtitle(feature), feature.source, featureArmorViolation(c, feature)].filter(Boolean).join(' · ')}</p>
+        <h3>{featureName(feature)}{feature.isCustom && '（自創）'}</h3>
+        <p className={styles.meta}>{[featureSubtitle(feature), feature.isCustom ? feature.source : featureSource(c, feature.source), featureArmorViolation(c, feature)].filter(Boolean).join(' · ')}</p>
         <p>{featureDescription(feature)}</p>{feature.homebrewFeat?.effects.map((e,i)=><p key={i}>{featEffectLabel(e)}</p>)}
       </PrintEntry>)}</Section>}
 
@@ -175,13 +176,13 @@ function PrintSpell({ spell }: { spell: Spell }) {
   const sourceFootnote = spell.castingSources?.length
     ? spell.castingSources.map(source => `${source.title}${source.ability ? ` · ${source.ability}` : ''}${source.free === 'atWill' ? ' · 最低環無限施放' : source.free ? ` · ${source.free === 'short' ? '短休或長休' : '長休'}恢復一次免費施放` : ''}`).join('；')
     : spell.spellAbility ? `施法屬性：${spell.spellAbility}` : '';
-  return <PrintEntry text={[spell.description, spell.upgrade].join('\n')}>
-    <h3>{spell.level === 0 ? '戲法' : `${spell.level} 環`} · {spell.name}{spell.level > 0 && !prepared && '（未準備）'}</h3>
+  return <PrintEntry text={[spellText(spell), spell.upgrade].join('\n')}>
+    <h3>{spell.level === 0 ? '戲法' : `${spell.level} 環`} · {spellName(spell)}{spell.level > 0 && !prepared && '（未準備）'}</h3>
     {spell.level > 0 && (spell.alwaysPrepared
       ? <p className={styles.meta}>始終準備 · 不占職業已備名額</p>
-      : <p className={styles.meta}>準備狀態 <PrintMarks count={1} label={`${spell.name}準備狀態`} />　起始：{prepared ? '已準備' : '未準備'}</p>)}
-    <p className={styles.meta}>{[spell.nameEn, spell.castingTime, spell.range, spell.concentration && '專注', spell.damage, spell.damageType].filter(Boolean).join(' · ')}</p>
-    {spell.description && <p>{spell.description}</p>}
+      : <p className={styles.meta}>準備狀態 <PrintMarks count={1} label={`${spellName(spell)}準備狀態`} />　起始：{prepared ? '已準備' : '未準備'}</p>)}
+    <p className={styles.meta}>{[spell.nameEn, spell.castingTime, spell.range, spell.concentration && '專注', spell.damage, damageLabel(spell.damageType)].filter(Boolean).join(' · ')}</p>
+    {spellText(spell) && <p>{spellText(spell)}</p>}
     {spell.upgrade && <p>升環／升級：{spell.upgrade}</p>}
     {sourceFootnote && <p className={styles.meta}>來源：{sourceFootnote}</p>}
     {spell.rulesSource && <p className={styles.meta}>規則來源：{spell.rulesSource.edition} · {spell.rulesSource.source}</p>}

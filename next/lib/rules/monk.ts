@@ -11,13 +11,13 @@ export const focusDc=(c:Character)=>8+c.proficiencyBonus+effectiveAbility(c, 'wi
 export const focusResource=(c:Character)=>c.resources.find(r=>['Focus Points','Ki Points'].includes(r.nameEn)||r.name==='專注點');
 export const openHand=(c:Character)=>c.classNameEn==='Monk'&&!c.customSubclass&&['Warrior of the Open Hand','Way of the Open Hand','Open Hand'].includes(c.subclassEn);
 const definitions:[number,string,string,string][]=[
- [1,'Martial Arts','武藝','未著甲、未持盾，且空手或僅持武僧武器時：徒手與武僧武器可改用敏捷及武藝骰，並可用附贈動作徒手攻擊一次。'],
+ [1,'Martial Arts','武術','未著甲、未持盾，且空手或僅持武僧武器時：徒手與武僧武器可改用敏捷及武術骰，並可用附贈動作徒手攻擊一次。'],
  [1,'Unarmored Defense','無甲防禦','未著甲且未持盾時，AC為10＋敏捷修正＋感知修正。'],
- [2,'Uncanny Metabolism','超凡代謝','擲先攻時可恢復全部專注，並恢復武僧等級＋一顆武藝骰的HP；每長休一次。'],
+ [2,'Uncanny Metabolism','超凡代謝','擲先攻時可恢復全部專注，並恢復武僧等級＋一顆武術骰的HP；每長休一次。'],
  [2,'Unarmored Movement','無甲移動','未著甲且未持盾時，依武僧等級增加速度。'],
  [5,'Stunning Strike','震懾拳','每回合一次，徒手或武僧武器命中時花1專注；體質豁免失敗震懾至你下回合開始，成功則速度減半且下一次對其攻擊有優勢。'],
  [7,'Evasion','迴避閃避','敏捷豁免成功可減半傷害的效果，成功改為無傷、失敗半傷；失能時不適用。'],
- [10,'Heightened Focus','強化專注','疾風連擊增至3次徒手攻擊；花專注堅忍防禦獲2顆武藝骰臨時HP；花專注疾步如風可帶5呎內自願大型以下生物同行且不引發機會攻擊。'],
+ [10,'Heightened Focus','強化專注','疾風連擊增至3次徒手攻擊；花專注堅忍防禦獲2顆武術骰臨時HP；花專注疾步如風可帶5呎內自願大型以下生物同行且不引發機會攻擊。'],
  [10,'Self-Restoration','自我復原','每個自己的回合結束可移除自己的魅惑、恐懼或中毒其中一個狀態；不進食飲水不造成力竭。'],
  [14,'Disciplined Survivor','嚴律生還者','所有豁免均獲熟練。豁免失敗時可花1專注重擲，必須採用新結果。'],
  [15,'Perfect Focus','完滿專注','擲先攻且不使用超凡代謝時，若專注少於4點，恢復至4點。不消耗專注。'],
@@ -26,7 +26,7 @@ const definitions:[number,string,string,string][]=[
 ];
 const hand:[number,string,string,string][]=[
  [3,'Open Hand Technique','散打技巧','疾風連擊命中時可選：使對方至其下回合開始不能機會攻擊；力量豁免失敗推15呎；或敏捷豁免失敗倒地。'],
- [6,'Wholeness of Body','全身之愈','附贈動作恢復一顆武藝骰＋感知修正HP，至少1。每長休可用感知修正次，至少1次。'],
+ [6,'Wholeness of Body','全身之愈','附贈動作恢復一顆武術骰＋感知修正HP，至少1。每長休可用感知修正次，至少1次。'],
  [11,'Fleet Step','迅捷步伐','使用疾步如風以外的附贈動作後，可立即再使用疾步如風。'],
  [17,'Quivering Palm','顫掌','徒手命中時花4專注，在一個目標設下震動，持續武僧等級天。動作或攻擊動作中放棄一次攻擊引爆，同位面目標體質豁免，失敗10d12力場、成功半傷。可不耗動作無害解除。'],
 ];
@@ -52,7 +52,7 @@ export function monkPowers(c:Character):MonkPower[]{
  if(c.classNameEn!=='Monk')return [];
  const d=martialDie(c.level),dc=focusDc(c);
  const p:MonkPower[]=[
- {id:'unarmed',name:'武藝 · 徒手攻擊',kind:'bonus',level:1,cost:0,description:'附贈動作進行一次徒手攻擊；須符合武藝的裝備條件。'},
+ {id:'unarmed',name:'武術 · 徒手攻擊',kind:'bonus',level:1,cost:0,description:'附贈動作進行一次徒手攻擊；須符合武術的裝備條件。'},
  {id:'flurry',name:'疾風連擊',kind:'bonus',level:2,cost:1,description:`附贈動作，進行${c.level>=10?3:2}次徒手攻擊。${openHand(c)?`每次命中可選散打技巧：禁止機會攻擊、力量豁免推15呎、敏捷豁免倒地（DC ${dc}）。`:''}`},
  {id:'disengage',name:'堅忍防禦 · 免費',kind:'bonus',level:2,cost:0,description:'附贈動作撤離。'},
  {id:'patient',name:'堅忍防禦 · 強化',kind:'bonus',level:2,cost:1,description:`附贈動作撤離並閃避。${c.level>=10?`另外獲得2d${d}臨時HP，請輸入兩骰合計。`:''}`},
@@ -70,10 +70,10 @@ export function monkPowers(c:Character):MonkPower[]{
 }
 export function activateMonkPower(c:Character,id:string,roll?:number,target?:string):Character{
  const p=monkPowers(c).find(p=>p.id===id);if(!p)throw Error('尚未取得此能力。');
- if(id==='unarmed'&&!martialArtsActive(c))throw Error('武藝需要空手或僅持武僧武器，未著甲且未持盾。');
+ if(id==='unarmed'&&!martialArtsActive(c))throw Error('武術需要空手或僅持武僧武器，未著甲且未持盾。');
  let result=c;
  const spend=(en:string,n=1)=>{const r=result.resources.find(r=>r.nameEn===en);if(!r||r.current<n)throw Error('剩餘次數或專注不足。');result={...result,resources:result.resources.map(x=>x===r?{...x,current:x.current-n}:x)};};
- const dice=(count=1)=>{if(!Number.isInteger(roll)||roll!<count||roll!>count*martialDie(c.level))throw Error('請填入有效的武藝骰結果。');return roll!;};
+ const dice=(count=1)=>{if(!Number.isInteger(roll)||roll!<count||roll!>count*martialDie(c.level))throw Error('請填入有效的武術骰結果。');return roll!;};
  if(p.cost)spend('Focus Points',p.cost);
  if(id==='patient'&&c.level>=10)result={...result,tempHp:Math.max(c.tempHp,dice(2))};
  if(id==='metabolism'){const heal=dice()+c.level;spend('Uncanny Metabolism');result={...result,currentHp:Math.min(equipmentStats(c).maxHp,c.currentHp+heal),resources:result.resources.map(r=>r.nameEn==='Focus Points'?{...r,current:r.max}:r)};}

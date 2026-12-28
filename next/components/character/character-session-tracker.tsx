@@ -1,3 +1,4 @@
+import { resourceName } from '@/lib/catalog/character-labels';
 import { equipmentStats } from '@/lib/rules/equipment-effects';
 import { hitDiceRemaining, type Character } from '@/lib/domain/character';
 import { PrintMarks, WriteLine, WritingLines } from './print-fields';
@@ -7,7 +8,7 @@ export function CharacterSessionTracker({ c }: { c: Character }) {
   const tracks = [
     { name: `生命骰（d${c.hitDieFaces}）`, current: hitDiceRemaining(c), total: c.level, recovery: '休息' },
     ...c.resources.map((r) => ({
-      name: `${r.name}${r.dieFaces > 0 ? `（d${r.dieFaces}）` : ''}${r.unit ? `（${r.unit}）` : ''}`,
+      name: `${resourceName(r)}${r.dieFaces > 0 ? `（d${r.dieFaces}）` : ''}${r.unit ? `（${r.unit}）` : ''}`,
       current: r.current, total: r.max,
       recovery: { short: '短休', long: '長休', none: '—' }[r.recovery],
     })),

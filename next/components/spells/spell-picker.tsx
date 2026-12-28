@@ -1,5 +1,7 @@
 'use client';
 
+import { searchTerms } from '@/lib/catalog/terminology';
+import { spellName, spellText } from '@/lib/catalog/character-labels';
 import { useEffect, useState } from 'react';
 import { AppLink } from '@/components/ui/app-link';
 import { EditorSheet } from '@/components/ui/editor-sheet';
@@ -53,7 +55,7 @@ function SpellSelection({ c, kind, onClose }: { c: Character; kind: 'cantrips' |
   }, [dirty]);
   const selectedKeys = new Set(selected.map(spellKey));
   const q = search.trim().toLocaleLowerCase();
-  const matches = (s: Spell) => [s.name, s.nameEn].some(n => n.toLocaleLowerCase().includes(q));
+  const matches = (s: Spell) => [spellName(s), s.name, s.nameEn, s.homebrewId ? '' : searchTerms(s.nameEn)].some(n => n.toLocaleLowerCase().includes(q));
   const classKnown = !!c.classNameEn && !!catalog?.some(o => o.classes.includes(c.classNameEn));
   const options = source === 'catalog'
     ? (catalog ?? []).filter(o => !ownClassOnly || !classKnown || o.classes.includes(c.classNameEn)).map(o => o.spell)
@@ -120,10 +122,10 @@ function SelectionRow({ spell, checked, disabled, onToggle }: { spell: Spell; ch
     <div className="flex items-center gap-1 p-2">
       <label className={`flex min-h-11 min-w-0 flex-1 items-center gap-3 px-1 ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
         <input type="checkbox" className="size-5 shrink-0 accent-gold" checked={checked} disabled={disabled} onChange={onToggle} />
-        <span className="min-w-0"><span className="block break-words text-body font-semibold text-text-primary">{spell.name}</span><span className="block break-words text-small text-text-secondary">{[spell.nameEn, spell.level ? `${spell.level} 環` : '戲法', spell.homebrewId ? '自創' : '', spell.alwaysPrepared ? '始終準備' : '', spell.range].filter(Boolean).join(' · ')}</span></span>
+        <span className="min-w-0"><span className="block break-words text-body font-semibold text-text-primary">{spellName(spell)}</span><span className="block break-words text-small text-text-secondary">{[spell.nameEn, spell.level ? `${spell.level} 環` : '戲法', spell.homebrewId ? '自創' : '', spell.alwaysPrepared ? '始終準備' : '', spell.range].filter(Boolean).join(' · ')}</span></span>
       </label>
-      <button type="button" aria-label={`${spell.name}的說明`} aria-expanded={details} onClick={() => setDetails(!details)} className="flex min-h-11 shrink-0 items-center gap-1 px-2 text-small text-gold">說明<span aria-hidden className="disclosure-chevron" /></button>
+      <button type="button" aria-label={`${spellName(spell)}的說明`} aria-expanded={details} onClick={() => setDetails(!details)} className="flex min-h-11 shrink-0 items-center gap-1 px-2 text-small text-gold">說明<span aria-hidden className="disclosure-chevron" /></button>
     </div>
-    {details && <div className="space-y-3 border-t border-border-2 p-3 text-body text-text-primary"><p className="text-small text-text-secondary">施法：{spell.castingTime}{spell.concentration ? ' · 專注' : ''}</p><p className="whitespace-pre-wrap break-words">{spell.description || '尚無說明。'}</p>{spell.upgrade && <p className="whitespace-pre-wrap break-words text-text-light">{spell.upgrade}</p>}</div>}
+    {details && <div className="space-y-3 border-t border-border-2 p-3 text-body text-text-primary"><p className="text-small text-text-secondary">施法：{spell.castingTime}{spell.concentration ? ' · 專注' : ''}</p><p className="whitespace-pre-wrap break-words">{spellText(spell) || '尚無說明。'}</p>{spell.upgrade && <p className="whitespace-pre-wrap break-words text-text-light">{spell.upgrade}</p>}</div>}
   </div>;
 }

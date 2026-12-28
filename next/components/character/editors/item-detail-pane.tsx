@@ -5,7 +5,7 @@ import { masteryInfo, masteryLabel, masteryDetail, propertyLabel, propertyDetail
 import { useState } from 'react';
 
 import { CoinAmount, CoinIcon } from '@/components/character/coins';
-import { ftFlattenEntries } from '@/lib/catalog/fivetools';
+import { catalogText } from '@/lib/catalog/fivetools';
 import type { CatalogItem } from '@/lib/catalog/types';
 import { CP_PER_GP, CP_PER_SP } from '@/lib/rules/currency';
 
@@ -49,7 +49,7 @@ export function ItemDetailPane({
 
   const mastery = item.mastery?.[0];
   // entries 是 5etools 的巢狀結構，扁平化後才是可讀文字。
-  const desc = ftFlattenEntries((item.entries as unknown[]) ?? []);
+  const desc = catalogText((item.entries as unknown[]) ?? []);
   const m = mastery ? masteryInfo(mastery) : undefined;
 
   const stats: [string, React.ReactNode, string][] = [];

@@ -158,7 +158,7 @@ export function ClassGrowthGuide() {
                   ))}
                   {row.features.length > 0 && <p className="py-1 text-small leading-relaxed text-text-light"><span className="mr-2 text-text-secondary">自動獲得</span>{row.features.join('；')}</p>}
                   {cls.en==='Ranger'&&<p className="py-2 text-small text-text-secondary">宿敵 · 獵人印記免費施放 <strong className="text-gold">{favoredUses(row.level)} 次／長休</strong></p>}
-                  {cls.en==='Monk'&&<div className="grid grid-cols-3 gap-2 py-2 text-small text-text-secondary"><span>武藝骰 <strong className="text-gold">1d{martialDie(row.level)}</strong></span><span>專注 <strong className="text-gold">{row.level>=2?row.level:0} 點</strong></span><span>無甲移動 <strong className="text-gold">+{monkMoveBonus(row.level)} 呎</strong></span></div>}
+                  {cls.en==='Monk'&&<div className="grid grid-cols-3 gap-2 py-2 text-small text-text-secondary"><span>武術骰 <strong className="text-gold">1d{martialDie(row.level)}</strong></span><span>專注 <strong className="text-gold">{row.level>=2?row.level:0} 點</strong></span><span>無甲移動 <strong className="text-gold">+{monkMoveBonus(row.level)} 呎</strong></span></div>}
                   {row.growth.length > 0 && <p className="py-0.5 text-small leading-relaxed text-text-secondary"><span className="mr-2">數值成長</span>{row.growth.join(' · ')}</p>}
 
                 </div>

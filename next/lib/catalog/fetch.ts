@@ -1,3 +1,4 @@
+import { catalogName } from './terminology';
 import { z } from 'zod';
 
 import {
@@ -48,7 +49,7 @@ export async function fetchSpells(): Promise<CatalogResult<CatalogSpell>> {
   if (error) return { rows: [], error: error.message };
   const parsed = CatalogSpell.array().safeParse(data);
   return parsed.success
-    ? { rows: parsed.data, error: null }
+    ? { rows: parsed.data.map(catalogName), error: null }
     : { rows: [], error: describe('法術', parsed.error) };
 }
 
@@ -65,7 +66,7 @@ export async function fetchItems(): Promise<CatalogResult<CatalogItem>> {
   if (error) return { rows: [], error: error.message };
   const parsed = CatalogItem.array().safeParse(data);
   return parsed.success
-    ? { rows: parsed.data, error: null }
+    ? { rows: parsed.data.map(catalogName), error: null }
     : { rows: [], error: describe('物品', parsed.error) };
 }
 
@@ -131,8 +132,8 @@ export async function fetchClassProgression(
   const feats = CatalogClassFeature.array().safeParse(featRes.data);
 
   return {
-    subclasses: subs.success ? subs.data : [],
-    features: feats.success ? feats.data : [],
+    subclasses: subs.success ? subs.data.map(catalogName) : [],
+    features: feats.success ? feats.data.map(catalogName) : [],
     error:
       subs.success && feats.success ? null : describe('子職與職業特性', (subs.success ? feats : subs).error!),
   };
@@ -156,6 +157,6 @@ export async function fetchFeats(): Promise<CatalogResult<CatalogFeat>> {
   if (error) return { rows: [], error: error.message };
   const parsed = CatalogFeat.array().safeParse(data);
   return parsed.success
-    ? { rows: parsed.data, error: null }
+    ? { rows: parsed.data.map(catalogName), error: null }
     : { rows: [], error: describe('專長', parsed.error) };
 }

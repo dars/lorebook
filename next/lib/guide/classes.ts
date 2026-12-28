@@ -27,9 +27,9 @@ export const GUIDE_CLASSES: GuideClass[] = [
   },
   {
     en: 'Druid', cn: '德魯伊', page: 41, endPage: 46,
-    features: { 1: '施法 Spellcasting・德魯伊語 Druidic', 2: '荒野變身 Wild Shape：2次、最高 CR 1/4・荒野夥伴 Wild Companion', 4: '荒野變身：2次、最高 CR 1/2', 6: '荒野變身：3次', 8: '荒野變身：3次、最高 CR 1，允許飛行', 17: '荒野變身：4次', 5: '荒野復甦 Wild Resurgence', 15: '精通元素之怒 Improved Elemental Fury', 18: '野獸施法 Beast Spells', 20: '大德魯伊 Archdruid' },
+    features: { 1: '施法 Spellcasting・德魯伊語 Druidic', 2: '荒野變形 Wild Shape：2次、最高 CR 1/4・荒野夥伴 Wild Companion', 4: '荒野變形：2次、最高 CR 1/2', 6: '荒野變形：3次', 8: '荒野變形：3次、最高 CR 1，允許飛行', 17: '荒野變形：4次', 5: '荒野復甦 Wild Resurgence', 15: '精通元素之怒 Improved Elemental Fury', 18: '野獸施法 Beast Spells', 20: '大德魯伊 Archdruid' },
     subclass: { name: '大地結社 Circle of the Land', page: 46, features: { 3: '大地之助 Land’s Aid', 5: '新增結社法術', 6: '自然復甦 Natural Recovery', 7: '新增結社法術', 9: '新增結社法術', 10: '自然守護 Nature’s Ward', 14: '自然庇所 Nature’s Sanctuary' } },
-    reminders: ['荒野變身：2–5級2次、6–16級3次、17–20級4次；短休恢復1次、長休恢復全部。最高 CR：2級1/4、4級1/2、8級1；8級起可飛行。', '每升德魯伊等級可替換 1 個德魯伊戲法；長休後可重新準備整份法術清單，並替換 1 個已知野獸形態。', '大地結社的地形於每次長休後選擇：乾旱、極地、溫帶、熱帶；結社法術隨地形改變，不是永久子職分支。'],
+    reminders: ['荒野變形：2–5級2次、6–16級3次、17–20級4次；短休恢復1次、長休恢復全部。最高 CR：2級1/4、4級1/2、8級1；8級起可飛行。', '每升德魯伊等級可替換 1 個德魯伊戲法；長休後可重新準備整份法術清單，並替換 1 個已知野獸形態。', '大地結社的地形於每次長休後選擇：乾旱、極地、溫帶、熱帶；結社法術隨地形改變，不是永久子職分支。'],
   },
   {
     en: 'Fighter', cn: '戰士', page: 47, endPage: 49,
@@ -39,13 +39,13 @@ export const GUIDE_CLASSES: GuideClass[] = [
   },
   {
     en: 'Monk', cn: '武僧', page: 49, endPage: 52,
-    features: { 1: '武藝 Martial Arts・無甲防禦 Unarmored Defense', 2: '武僧專注 Monk’s Focus・無甲移動 Unarmored Movement・超凡代謝 Uncanny Metabolism', 3: '撥擋攻擊 Deflect Attacks', 4: '緩落 Slow Fall', 5: '額外攻擊 Extra Attack・震懾拳 Stunning Strike', 6: '強化打擊 Empowered Strikes', 7: '迴避閃避 Evasion', 9: '特技移動 Acrobatic Movement', 10: '強化專注 Heightened Focus・自我復原 Self-Restoration', 13: '撥擋能量 Deflect Energy', 14: '嚴律生還者 Disciplined Survivor', 15: '完滿專注 Perfect Focus', 18: '卓絕防禦 Superior Defense', 20: '身心合一 Body and Mind' },
+    features: { 1: '武術 Martial Arts・無甲防禦 Unarmored Defense', 2: '武僧專注 Monk’s Focus・無甲移動 Unarmored Movement・超凡代謝 Uncanny Metabolism', 3: '撥擋攻擊 Deflect Attacks', 4: '緩落 Slow Fall', 5: '額外攻擊 Extra Attack・震懾拳 Stunning Strike', 6: '強化打擊 Empowered Strikes', 7: '迴避閃避 Evasion', 9: '特技移動 Acrobatic Movement', 10: '強化專注 Heightened Focus・自我復原 Self-Restoration', 13: '撥擋能量 Deflect Energy', 14: '嚴律生還者 Disciplined Survivor', 15: '完滿專注 Perfect Focus', 18: '卓絕防禦 Superior Defense', 20: '身心合一 Body and Mind' },
     subclass: { name: '散打武者 Warrior of the Open Hand', page: 52, features: { 3: '散打技巧 Open Hand Technique', 6: '全身之愈 Wholeness of Body', 11: '迅捷步伐 Fleet Step', 17: '顫掌 Quivering Palm' } },
     reminders: ['2 級的疾風連擊、堅忍防禦、疾步如風都能使用；這些不是永久三選一。', '散打技巧的附加效果、強化打擊的傷害類型，都是使用時才選擇。'],
   },
   {
     en: 'Paladin', cn: '聖騎士', page: 53, endPage: 57,
-    features: { 1: '聖療 Lay On Hands・施法 Spellcasting', 2: '聖騎士斬擊 Paladin’s Smite', 3: '引導神力 Channel Divinity', 5: '額外攻擊 Extra Attack・忠誠坐騎 Faithful Steed', 6: '守護靈光 Aura of Protection', 9: '斥退敵人 Abjure Foes', 10: '勇氣靈光 Aura of Courage', 11: '光輝打擊 Radiant Strikes', 14: '復原之觸 Restoring Touch', 18: '靈光擴展 Aura Expansion' },
+    features: { 1: '聖療 Lay On Hands・施法 Spellcasting', 2: '聖騎士斬擊 Paladin’s Smite', 3: '引導神力 Channel Divinity', 5: '額外攻擊 Extra Attack・忠誠坐騎 Faithful Steed', 6: '守護靈光 Aura of Protection', 9: '斥退敵人 Abjure Foes', 10: '勇氣靈光 Aura of Courage', 11: '光耀打擊 Radiant Strikes', 14: '復原之觸 Restoring Touch', 18: '靈光擴展 Aura Expansion' },
     subclass: { name: '奉獻之誓 Oath of Devotion', page: 56, features: { 3: '神聖武器 Sacred Weapon・誓言法術', 5: '新增誓言法術', 7: '奉獻靈光 Aura of Devotion', 9: '新增誓言法術', 13: '新增誓言法術', 15: '守護斬擊 Smite of Protection', 17: '新增誓言法術', 20: '神聖光環 Holy Nimbus' } },
     reminders: ['長休後可替換 1 個已備聖騎士法術，並重選精通武器種類。', '若選祝福戰士，每升聖騎士等級可替換其中 1 個牧師戲法。基本聖騎士沒有戰士那項每級替換戰鬥風格的規則。'],
   },
@@ -64,7 +64,7 @@ export const GUIDE_CLASSES: GuideClass[] = [
   {
     en: 'Sorcerer', cn: '術士', page: 64, endPage: 70,
     features: { 1: '施法 Spellcasting・天生術法 Innate Sorcery', 2: '魔力之泉 Font of Magic', 5: '術法恢復 Sorcerous Restoration', 7: '術法化身 Sorcery Incarnate', 20: '奧術神化 Arcane Apotheosis' },
-    subclass: { name: '龍族術法 Draconic Sorcery', page: 69, features: { 3: '龍族韌性 Draconic Resilience・龍族法術', 5: '新增龍族法術', 7: '新增龍族法術', 9: '新增龍族法術', 14: '龍翼 Dragon Wings', 18: '巨龍伙伴 Dragon Companion' } },
+    subclass: { name: '龍族術法 Draconic Sorcery', page: 69, features: { 3: '龍族韌性 Draconic Resilience・龍族法術', 5: '新增龍族法術', 7: '新增龍族法術', 9: '新增龍族法術', 14: '龍翼 Dragon Wings', 18: '巨龍夥伴 Dragon Companion' } },
     reminders: ['每升術士等級，可各替換 1 個戲法、1 個已備法術、1 個已知超魔選項。', '超魔在 2、10、17 級各新增 2 項，合計為 2／4／6 項；術法點總數不等於超魔選項數。'],
   },
   {

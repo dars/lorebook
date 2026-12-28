@@ -210,7 +210,7 @@ describe('神聖打擊的武器提示', () => {
     const cards = html.split('overflow-hidden rounded-[10px] border border-border');
     for (const name of ['硬頭錘', '釘頭錘 +1']) {
       const card = cards.find(part => part.includes(`>${name}<`));
-      expect(card).toMatch(/神聖打擊 \+1d8<\/strong> 光輝或黯蝕傷害/);
+      expect(card).toMatch(/神聖打擊 \+1d8<\/strong> 光耀或黯蝕傷害/);
       expect(card).toContain('每回合限一次。</p></div></div>');
     }
     expect(html.match(/神聖打擊 \+1d8/g)).toHaveLength(2);

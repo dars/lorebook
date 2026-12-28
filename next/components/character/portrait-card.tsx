@@ -1,3 +1,4 @@
+import { subclassName } from '@/lib/catalog/character-labels';
 import styles from './portrait-card.module.css';
 import { ClassIcon } from '@/components/ui/class-icon';
 import type { Character } from '@/lib/domain/character';
@@ -77,7 +78,7 @@ export function PortraitCard({
               ]
                 .filter(Boolean)
                 .join(' ')}
-              {c.subclass && ` · ${c.subclass}`}
+              {c.subclass && ` · ${subclassName(c)}`}
               {c.customSubclass && <CustomBadge className="ml-1.5" />}
             </p>
           )}

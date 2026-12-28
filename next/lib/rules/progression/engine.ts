@@ -16,7 +16,7 @@ import { backfillBard } from '../bard';
 import { backfillBarbarian } from '../barbarian';
 import { abilityModifier } from '../ability';
 import { featAbilityOptions } from '../feats';
-import { ftFlattenEntries } from '@/lib/catalog/fivetools';
+import { catalogText } from '@/lib/catalog/fivetools';
 import { applyStartingEquipment, startingEquipmentIssue } from './equipment';
 import type { Character, CharacterFeature, ClassResource } from '@/lib/domain/character';
 import { matchesChoiceSpell } from '@/lib/spells/choice-catalog';
@@ -244,7 +244,7 @@ export function applyChoices(c: Character, selections: Selections, catalog: Choi
                 const label = g.id === 'mastery' ? `武器精通 · ${o?.name ?? id}` : g.kind === 'form' ? `${JSON.parse(id).name} · CR ${JSON.parse(id).cr}${JSON.parse(id).fly ? ' · 飛行' : ''}` : o?.name ?? id;
                 const isSub = ['land', 'champion-style', 'hunters-prey', 'defensive-tactics', 'elemental-affinity', 'fiendish-resilience'].includes(g.id);
                 const source = g.family === 'origin' ? `專長：${g.id === 'human-origin' ? '人類' : g.title}` : /^feat-\d+$/.test(g.id) ? `專長：Lv${g.level}` : `${isSub ? '子職' : '職業'}：${isSub ? c.subclass : c.className} Lv${g.level}`;
-                features.push({ name: label, nameEn: g.kind === 'form' ? '' : catalog.feats?.find(f => f.id === id)?.eng_name ?? catalog.items.find(i => i.id === id)?.eng_name ?? id, source, description: catalog.feats?.find(f => f.id === id) ? ftFlattenEntries(catalog.feats.find(f => f.id === id)!.data.entries) : o?.detail ?? g.detail ?? '', isCustom: g.kind === 'form' || g.id.startsWith('class-'), progressionSource: g.id });
+                features.push({ name: label, nameEn: g.kind === 'form' ? '' : catalog.feats?.find(f => f.id === id)?.eng_name ?? catalog.items.find(i => i.id === id)?.eng_name ?? id, source, description: catalog.feats?.find(f => f.id === id) ? catalogText(catalog.feats.find(f => f.id === id)!.data.entries) : o?.detail ?? g.detail ?? '', isCustom: g.kind === 'form' || g.id.startsWith('class-'), progressionSource: g.id });
             }
         }
     }

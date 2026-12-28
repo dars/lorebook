@@ -1,3 +1,5 @@
+import { referenceLabel, ruleText } from './terminology';
+
 /**
  * 5etools 文字的純解析層，移植自 Flutter 端的 `fivetools_text.dart`。
  * 驗收依據為 golden/ft_plain_text.json、ft_flatten_entries.json、ft_format.json。
@@ -111,7 +113,7 @@ export function ftTokenize(input: string): FtToken[] {
 }
 
 /** 把一段含標記的文字壓成純文字（標記取顯示名，遞迴展開巢狀）。 */
-export function ftPlainText(input: string): string {
+export function ftPlainText(input: string, localize = false): string {
   let out = '';
   for (const t of ftTokenize(input)) {
     const styleOrUnknown =
@@ -120,7 +122,10 @@ export function ftPlainText(input: string): string {
         FT_ITALIC_TAGS.has(t.tag) ||
         (!FT_DICE_TAGS.has(t.tag) && !FT_REF_TAGS.has(t.tag)));
     // 樣式類／未知標記的內容可能還有巢狀標記。
-    out += styleOrUnknown ? ftPlainText(ftDisplay(t)) : ftDisplay(t);
+    const label = ftDisplay(t);
+    if (styleOrUnknown) out += ftPlainText(label, localize);
+    else if (localize && t.tag) out += referenceLabel(t.tag, t.parts[0], label);
+    else out += label;
   }
   return out;
 }
@@ -130,12 +135,12 @@ export function ftPlainText(input: string): string {
  * 字串 → 段落；list 項目 → 「• 」開頭一行；具名巢狀區塊 → 「【名稱】」+ 內容；
  * table 捨棄（純文字無法表達）。段落以換行連接。
  */
-export function ftFlattenEntries(entries: unknown[]): string {
+export function ftFlattenEntries(entries: unknown[], localize = false): string {
   const parts: string[] = [];
 
   const walk = (e: unknown): void => {
     if (typeof e === 'string') {
-      parts.push(ftPlainText(e));
+      parts.push(ftPlainText(e, localize));
       return;
     }
     if (e === null || typeof e !== 'object') return;
@@ -145,7 +150,7 @@ export function ftFlattenEntries(entries: unknown[]): string {
 
     if (map.type === 'list') {
       for (const item of (map.items as unknown[]) ?? []) {
-        if (typeof item === 'string') parts.push(`• ${ftPlainText(item)}`);
+        if (typeof item === 'string') parts.push(`• ${ftPlainText(item, localize)}`);
         else walk(item);
       }
       return;
@@ -160,6 +165,10 @@ export function ftFlattenEntries(entries: unknown[]): string {
 
   for (const e of entries) walk(e);
   return parts.join('\n');
+}
+
+export function catalogText(entries: unknown[]) {
+  return ruleText(ftFlattenEntries(entries, true));
 }
 
 const TIME_UNITS: Record<string, string> = {

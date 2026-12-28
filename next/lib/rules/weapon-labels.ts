@@ -1,3 +1,4 @@
+import { featureText } from '@/lib/catalog/character-labels';
 import weapons from '@/lib/catalog/weapons.json';
 import { damageLabel } from './damage-labels';
 import type { CharacterFeature, Equipment } from '@/lib/domain/character';
@@ -93,14 +94,14 @@ export function weaponInfo(item: Pick<Equipment, 'name' | 'nameEn' | 'properties
 }
 
 export function featureDescription(f: CharacterFeature) {
-  if (f.isCustom || !(f.progressionSource === 'mastery' || f.name.startsWith('武器精通'))) return f.description;
+  if (f.isCustom || !(f.progressionSource === 'mastery' || f.name.startsWith('武器精通'))) return featureText(f);
   const row = lookup(f.nameEn);
   const chunks = f.description.split(/ · |、/);
   const keys = chunks.flatMap(part => {
     const info = masteryInfo(part.match(/^.+（([^）]+)）$/)?.[1] ?? part);
     return info ? [info.en] : [];
   });
-  if (!keys.length) return f.description;
+  if (!keys.length) return featureText(f);
   const extra = chunks.filter(part => part !== row?.nameEn && !keys.some(k => part === k || part === masteryLabel(k)));
   return [
     row && [row.nameEn, row.damage, damageLabel(row.damageType)].join(' '),

@@ -1,4 +1,5 @@
 'use client';
+import { spellName } from '@/lib/catalog/character-labels';
 import { damageLabel } from '@/lib/rules/damage-labels';
 import { weaponInfo, propertyDetail, masteryDetail, masteryLabel } from '@/lib/rules/weapon-labels';
 import { ClassPowers } from '@/components/classes/class-powers';
@@ -66,7 +67,7 @@ function attackCard(a: AttackEntry, i: number, c: Character) {
       {a.divineStrike && (
         <>
           <p className="text-ui text-text-primary">
-            <strong className="font-semibold text-gold">神聖打擊 +{a.divineStrike}</strong> 光輝或黯蝕傷害
+            <strong className="font-semibold text-gold">神聖打擊 +{a.divineStrike}</strong> 光耀或黯蝕傷害
           </p>
           <p className="mt-0.5 text-small text-text-secondary">自己的回合用武器命中生物時可用，每回合限一次。</p>
         </>
@@ -297,7 +298,7 @@ export function ActionsSection({
           summary={
             bonusSpells.length + bonusFeatures.length + paladin.filter(p=>p.kind==='bonus').length + bard.filter(p=>p.kind==='bonus').length === 0 && c.classNameEn !== 'Barbarian' && c.classNameEn !== 'Monk' && c.classNameEn !== 'Sorcerer' && !hasInvocation(c,'Pact of the Blade') && !(c.classNameEn==='Ranger'&&c.level>=14) && !(c.classNameEn==='Rogue'&&c.level>=2) && !(c.classNameEn==='Druid'&&c.level>=2)
               ? '無可用'
-              : [...(hasInvocation(c,'Pact of the Blade')?[{name:'刃契'}]:[]), ...(c.classNameEn==='Sorcerer'?[{name:'天生術法'},{name:'魔力之泉'}]:[]), ...(c.classNameEn==='Ranger'&&c.level>=14?[{name:'自然面紗'}]:[]), ...(c.classNameEn==='Rogue'&&c.level>=2?[{name:'靈巧動作'},{name:c.level>=3?'穩定瞄準':''}]:[]), ...monk.filter(p=>p.kind==='bonus'), ...(c.classNameEn==='Druid'&&c.level>=2?[{name:'荒野變身'}]:[]), ...(c.classNameEn==='Barbarian'?[{name:'狂暴'}]:[]), ...bonusFeatures, ...bonusSpells, ...paladin.filter(p=>p.kind==='bonus'), ...bard.filter(p=>p.kind==='bonus')].map((s) => s.name).join('・')
+              : [...(hasInvocation(c,'Pact of the Blade')?[{name:'刃契'}]:[]), ...(c.classNameEn==='Sorcerer'?[{name:'天生術法'},{name:'魔力之泉'}]:[]), ...(c.classNameEn==='Ranger'&&c.level>=14?[{name:'自然面紗'}]:[]), ...(c.classNameEn==='Rogue'&&c.level>=2?[{name:'靈巧動作'},{name:c.level>=3?'穩定瞄準':''}]:[]), ...monk.filter(p=>p.kind==='bonus'), ...(c.classNameEn==='Druid'&&c.level>=2?[{name:'荒野變形'}]:[]), ...(c.classNameEn==='Barbarian'?[{name:'狂暴'}]:[]), ...bonusFeatures, ...bonusSpells.map(s => ({ name: spellName(s) })),  ...paladin.filter(p=>p.kind==='bonus'), ...bard.filter(p=>p.kind==='bonus')].map((s) => s.name).join('・')
           }
         >
           <div className="flex flex-col gap-2">
@@ -323,7 +324,7 @@ export function ActionsSection({
         <CollapsibleSection
           en="REACTION"
           cn="反應"
-          summary={[...(c.classNameEn==='Rogue'&&c.level>=5?['直覺閃避']:[]), ...reactionSpells.map((s) => s.name), ...bard.filter(p=>p.kind==='reaction').map(p=>p.name), '機會攻擊'].join('・')}
+          summary={[...(c.classNameEn==='Rogue'&&c.level>=5?['直覺閃避']:[]), ...reactionSpells.map(spellName), ...bard.filter(p=>p.kind==='reaction').map(p=>p.name), '機會攻擊'].join('・')}
         >
           <div className="flex flex-col gap-2">
             <RoguePowers c={c} kind="reaction"/><MonkPowers c={c} kind="reaction"/>

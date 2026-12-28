@@ -31,6 +31,7 @@ const chinese = new Map(combatCatalog.map(row => [row.name, row]));
 
 // 舊中文譯名只在沒有英文名和內容庫 ID 時採用。
 for (const [alias, nameEn] of [
+  ['至聖斬', 'Divine Smite'],
   ['治療真言', 'Healing Word'], ['群體治療真言', 'Mass Healing Word'],
   ['治癒傷勢', 'Cure Wounds'], ['聖火術', 'Sacred Flame'],
 ]) {

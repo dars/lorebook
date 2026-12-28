@@ -1,7 +1,7 @@
 import { originId } from './progression/options';
 import { ABILITY_LABELS } from '@/lib/backgrounds/types';
 import type { CatalogFeat } from '@/lib/catalog/types';
-import { ftFlattenEntries } from '@/lib/catalog/fivetools';
+import { catalogText } from '@/lib/catalog/fivetools';
 import type { Character, CharacterFeature } from '@/lib/domain/character';
 
 /**
@@ -127,7 +127,7 @@ export function catalogFeatFeature(feat: CatalogFeat, targetLevel: number): Char
     name: feat.name,
     nameEn: feat.eng_name ?? '',
     source: featSource(isEpicBoon(feat), targetLevel),
-    description: ftFlattenEntries(feat.data.entries),
+    description: catalogText(feat.data.entries),
     isCustom: false,
   };
 }

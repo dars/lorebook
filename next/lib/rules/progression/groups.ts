@@ -7,7 +7,7 @@ import type { CustomFeat } from '@/lib/feats/types';
 import { featChoiceId } from '@/lib/feats/types';
 import { customFeatOptions } from '@/lib/feats/choices';
 import {normalizeOrigins, fixedBackgroundList, magicInitiateSources} from './origins';
-import { ftFlattenEntries } from '@/lib/catalog/fivetools';
+import { catalogText } from '@/lib/catalog/fivetools';
 import { featAbilityOptions, featPrereqUnmet } from '../feats';
 import { startingOptions, STARTING } from './equipment';
 import { automaticSpellNames, sameSpellName } from './granted-spells';
@@ -52,7 +52,7 @@ export type ChoiceGroup = {
     unlimited?: boolean;
 };
 const skillOptions = SKILLS.map(s => ({ id: s.nameEn, name: skillLabel(s.name) }));
-const asOptions = (spells: ChoiceSpell[]) => spells.map(s => ({ id: s.id, name: s.name, detail: [s.homebrew ? '自創收藏' : '', s.eng_name, s.level === 0 ? '戲法' : `${s.level} 環`].filter(Boolean).join(' · '), description: s.homebrew?.description ?? ftFlattenEntries(s.entries) }));
+const asOptions = (spells: ChoiceSpell[]) => spells.map(s => ({ id: s.id, name: s.name, detail: [s.homebrew ? '自創收藏' : '', s.eng_name, s.level === 0 ? '戲法' : `${s.level} 環`].filter(Boolean).join(' · '), description: s.homebrew?.description ?? catalogText(s.entries) }));
 /** 不依靠翻譯文字判斷子職。自訂快照永遠不套 SRD 子職的額外規則。 */
 export function hasSrdSubclass(c: Character): boolean {
     if (c.customSubclass)
@@ -154,7 +154,7 @@ export function choiceGroups(c: Character, catalog: ChoiceCatalog, selected: Sel
         simple('divine-order', '神聖職責', 1, 1, opts(['Protector|守護者|取得軍用武器與重甲訓練。', 'Thaumaturge|奇術師|額外牧師戲法；奧秘及宗教加感知修正（至少 +1）。']));
         if (chosen('divine-order', 'Thaumaturge'))
             spell('order-cantrip', '奇術師 · 額外戲法', 1, 1, ['Cleric'], 0, 0, { always: true, ability: 'WIS', replace: { when: 'level', count: 1, budget: 'cantrips' } });
-        simple('blessed-strikes', '祝福打擊', 7, 1, opts(['Divine Strike|神聖打擊|每回合一次武器命中 +1d8 黯蝕或光輝；14 級增至 2d8。', 'Potent Spellcasting|強效施法|牧師戲法傷害加感知修正；14 級傷害戲法可賦予暫時生命。']));
+        simple('blessed-strikes', '祝福打擊', 7, 1, opts(['Divine Strike|神聖打擊|每回合一次武器命中 +1d8 黯蝕或光耀；14 級增至 2d8。', 'Potent Spellcasting|強效施法|牧師戲法傷害加感知修正；14 級傷害戲法可賦予暫時生命。']));
     }
     if (cls === 'Druid') {
         simple('primal-order', '原初職責', 1, 1, opts(['Magician|術法師|額外德魯伊戲法；奧秘及自然加感知修正（至少 +1）。', 'Warden|守衛|取得軍用武器與中甲訓練。']));

@@ -1,9 +1,11 @@
+import { damageLabel } from '@/lib/rules/damage-labels';
+import { propertyLabel, propertyDetail, masteryLabel, masteryDetail } from '@/lib/rules/weapon-labels';
 import type { Metadata } from 'next';
 
 import { CatalogFilter } from '@/components/catalog/catalog-filter';
 import { Chip, EmptyHint, Section } from '@/components/character/primitives';
 import { fetchItems } from '@/lib/catalog/fetch';
-import { ftFlattenEntries } from '@/lib/catalog/fivetools';
+import { catalogText } from '@/lib/catalog/fivetools';
 import { formatCp } from '@/lib/rules/currency';
 
 /**
@@ -113,21 +115,24 @@ export default async function ItemCatalogPage() {
                     {it.weight !== null && <Chip>{it.weight} 磅</Chip>}
                     {it.damage_dice && (
                       <Chip tone="gold">
-                        {it.damage_dice} {it.damage_type ?? ''}
+                        {it.damage_dice} {damageLabel(it.damage_type)}
                       </Chip>
                     )}
                     {it.ac_base !== null && <Chip tone="gold">AC {it.ac_base}</Chip>}
                     {it.mastery.map((m) => (
-                      <Chip key={m}>精通：{m}</Chip>
+                      <Chip key={m}>精通：{masteryLabel(m)}</Chip>
                     ))}
                     {it.properties.map((p) => (
-                      <Chip key={p}>{p}</Chip>
+                      <Chip key={p}>{propertyLabel(p)}</Chip>
                     ))}
                   </div>
 
+                  {[...it.properties.map(propertyDetail), ...it.mastery.map(masteryDetail)].map(detail => (
+                    <p className="mt-2 text-small leading-relaxed text-text-light" key={detail}>{detail}</p>
+                  ))}
                   {it.entries.length > 0 && (
                     <p className="mt-2 whitespace-pre-wrap text-small leading-relaxed text-text-light">
-                      {ftFlattenEntries(it.entries)}
+                      {catalogText(it.entries)}
                     </p>
                   )}
                 </details>

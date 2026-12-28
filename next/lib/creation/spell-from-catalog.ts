@@ -2,7 +2,7 @@ import { spellCombat } from '@/lib/catalog/spell-combat';
 import type { CatalogSpell } from '@/lib/catalog/types';
 import type { Spell } from '@/lib/domain/character';
 import {
-  ftFlattenEntries,
+  catalogText,
   ftFormatCastingTime,
   ftFormatRange,
 } from '@/lib/catalog/fivetools';
@@ -29,7 +29,7 @@ export function spellFromCatalog(s: CatalogSpell): Spell {
     name: s.name,
     nameEn: s.eng_name ?? '',
     level: s.level,
-    description: ftFlattenEntries(s.entries),
+    description: catalogText(s.entries),
     upgrade: '',
     damage: effect?.kind === 'damage' ? effect.roll : '',
     damageType: s.damage_inflict.length === 1 ? s.damage_inflict[0] : '',

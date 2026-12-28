@@ -50,7 +50,7 @@ export const LANGUAGES = opts(['Common|通用語', 'Common Sign Language|通用�
 export const INSTRUMENTS = opts(['Bagpipes|風笛', 'Drum|鼓', 'Dulcimer|揚琴', 'Flute|長笛', 'Horn|號角', 'Lute|魯特琴', 'Lyre|里拉琴', 'Pan Flute|排笛', 'Shawm|雙簧管', 'Viol|提琴']);
 export const ARTISAN_TOOLS = opts(['Alchemist’s Supplies|煉金工具', 'Brewer’s Supplies|釀酒工具', 'Calligrapher’s Supplies|書法工具', 'Carpenter’s Tools|木匠工具', 'Cartographer’s Tools|製圖工具', 'Cobbler’s Tools|鞋匠工具', 'Cook’s Utensils|廚具', 'Glassblower’s Tools|玻璃工匠工具', 'Jeweler’s Tools|珠寶匠工具', 'Leatherworker’s Tools|皮匠工具', 'Mason’s Tools|石匠工具', 'Painter’s Supplies|畫具', 'Potter’s Tools|陶匠工具', 'Smith’s Tools|鐵匠工具', 'Tinker’s Tools|修補匠工具', 'Weaver’s Tools|織工工具', 'Woodcarver’s Tools|木雕工具']);
 export const TOOLS = [...ARTISAN_TOOLS, ...INSTRUMENTS, ...opts(['Disguise Kit|易容工具', 'Forgery Kit|偽造工具', 'Herbalism Kit|草藥工具', 'Navigator’s Tools|領航工具', 'Poisoner’s Kit|製毒工具', 'Thieves’ Tools|盜賊工具', 'Dice Set|骰子組', 'Dragonchess Set|龍棋', 'Playing Card Set|紙牌', 'Three-Dragon Ante Set|三龍牌'])];
-export const DAMAGE = opts(['Acid|強酸', 'Cold|寒冷', 'Fire|火焰', 'Lightning|閃電', 'Poison|毒素', 'Thunder|雷鳴', 'Necrotic|黯蝕', 'Radiant|光輝', 'Psychic|心靈', 'Bludgeoning|鈍擊', 'Piercing|穿刺', 'Slashing|揮砍']);
+export const DAMAGE = opts(['Acid|強酸', 'Cold|寒冷', 'Fire|火焰', 'Lightning|閃電', 'Poison|毒素', 'Thunder|雷鳴', 'Necrotic|黯蝕', 'Radiant|光耀', 'Psychic|心靈', 'Bludgeoning|鈍擊', 'Piercing|穿刺', 'Slashing|揮砍']);
 /** 舊資料只有中文名稱；限定既有 SRD 對照，不能把自訂同名專長當官方。 */
 export function originId(name: string, nameEn = ''): string {
     if (ORIGINS.some(o => o.id === nameEn))

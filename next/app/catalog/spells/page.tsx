@@ -1,6 +1,8 @@
+import { searchTerms } from '@/lib/catalog/terminology';
+import { classCn } from '@/lib/creation/data';
 import type { Metadata } from 'next';
 
-import { ftFlattenEntries, ftFormatCastingTime, ftFormatRange } from '@/lib/catalog/fivetools';
+import { catalogText, ftFormatCastingTime, ftFormatRange } from '@/lib/catalog/fivetools';
 import { fetchSpells } from '@/lib/catalog/fetch';
 import { spellSchoolCn } from '@/lib/catalog/schools';
 import { CatalogFilter } from '@/components/catalog/catalog-filter';
@@ -86,7 +88,7 @@ export default async function SpellCatalogPage() {
               key={s.id}
               // 過濾用的 haystack 先在伺服器端算好轉小寫，client 只做 includes。
               // 中英學派都放進 haystack：使用者可能搜「塑能」也可能搜「evocation」。
-              data-search={`${s.name} ${s.eng_name ?? ''} ${s.school_name ?? ''} ${spellSchoolCn(s.school, '')}`.toLowerCase()}
+              data-search={`${s.name} ${searchTerms(s.eng_name)} ${s.classes.map(classCn).join(' ')} ${s.eng_name ?? ''} ${s.school_name ?? ''} ${spellSchoolCn(s.school, '')}`.toLowerCase()}
               className="catalog-entry border-b border-border-2 py-2"
             >
               <summary className="cursor-pointer text-body">
@@ -113,11 +115,11 @@ export default async function SpellCatalogPage() {
                 <Chip>
                   成分 {[s.comp_v && 'V', s.comp_s && 'S', s.comp_m && 'M'].filter(Boolean).join('/') || '—'}
                 </Chip>
-                {s.classes.length > 0 && <Chip>{s.classes.join('、')}</Chip>}
+                {s.classes.length > 0 && <Chip>{s.classes.map(classCn).join('、')}</Chip>}
               </div>
 
               <p className="mt-2 whitespace-pre-wrap text-small leading-relaxed text-text-light">
-                {ftFlattenEntries(s.entries)}
+                {catalogText(s.entries)}
               </p>
             </details>
           ))}

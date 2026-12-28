@@ -1,3 +1,4 @@
+import { creatureLabel, sizeLabel } from '@/lib/catalog/character-labels';
 import { combatStats } from '@/lib/rules/combat-rolls';
 import { affinity } from '@/lib/rules/sorcerer';
 
@@ -28,10 +29,10 @@ export function OverviewTab({
   ][] = [
     [
       { label: 'SPECIES · 物種', value: c.species, valueEn: c.speciesEn },
-      { label: 'TYPE · 生物類型', value: c.creatureType },
+      { label: 'TYPE · 生物類型', value: creatureLabel(c.creatureType) },
     ],
     [
-      { label: 'SIZE · 體型', value: c.size },
+      { label: 'SIZE · 體型', value: sizeLabel(c.size) },
       { label: 'ALIGNMENT · 陣營', value: c.alignment, valueEn: c.alignmentEn },
     ],
     [
