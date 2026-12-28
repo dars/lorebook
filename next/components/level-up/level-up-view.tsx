@@ -1,5 +1,6 @@
 'use client';
 
+import { abilityScoreImprovement } from '@/lib/catalog/terminology';
 import { PALADIN_NAMES, backfillPaladin } from '@/lib/rules/paladin';
 import { automaticSpellNames, normalizePreparedSelections, sameSpellName } from '@/lib/rules/progression/granted-spells';
 import { levelUpFeatIssue } from '@/lib/rules/level-up';
@@ -54,7 +55,7 @@ const CODES = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'];
 
 type FeatMode = 'asi' | 'catalog' | 'custom';
 const FEAT_MODES: [FeatMode, string][] = [
-  ['asi', '屬性值提升'],
+  ['asi', abilityScoreImprovement],
   ['catalog', '內容庫專長'],
   ['custom', '自訂專長'],
 ];
@@ -108,7 +109,7 @@ function LevelUpForm({
   const [asiMode, setAsiMode] = useState<'2' | '1+1'>('2');
   const [asiA, setAsiA] = useState<string | null>(null);
   const [asiB, setAsiB] = useState<string | null>(null);
-  // 2024 的 ASI 等級給的是「一個通用專長」，屬性值提升只是其中之一。
+  // 2024 的 ASI 等級給的是「一個通用專長」，能力值提升只是其中之一。
   // 各模式的輸入分開存：切模式只決定送出哪一份，切回來不必重填。
   const [featMode, setFeatMode] = useState<FeatMode>(plan.targetLevel === 19 ? 'catalog' : 'asi');
   const [catalogFeatId, setCatalogFeatId] = useState<string | null>(null);
@@ -557,7 +558,7 @@ function LevelUpForm({
 
       {plan.hasAsi && (
         <>
-          <SectionTitle en="ABILITY SCORE / FEAT" cn={plan.targetLevel === 19 ? '史詩恩賜或其他專長' : '屬性值提升或專長'} />
+          <SectionTitle en="ABILITY SCORE / FEAT" cn={plan.targetLevel === 19 ? '史詩恩賜或其他專長' : abilityScoreImprovement + '或專長'} />
           <div className="mb-2 flex gap-2">
             {FEAT_MODES.map(([m, label]) => (
               <button

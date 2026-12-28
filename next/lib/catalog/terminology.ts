@@ -5,6 +5,7 @@ import { CONDITIONS } from '../rules/conditions';
 import { skills } from '../creation/creation-data.json';
 
 // 英文識別字不改。每列第一項為顯示名稱，其餘僅供辨識已發行版本。
+export const abilityScoreImprovement = terms['Ability Score Improvement'][0];
 const names = new Map(Object.entries(terms));
 export function termName(en: string, name: string) {
   const row = names.get(en);

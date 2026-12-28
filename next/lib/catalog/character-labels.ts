@@ -5,6 +5,10 @@ import { ruleText, termName } from './terminology';
 
 // 只比對舊版目錄原文，不對玩家的敘述做搜尋取代。快照離線也能使用。
 const originals = new Map(Object.entries(legacy));
+// 上一版已移除連結殘碼，但當時儲存的能力值提升仍是舊譯名。
+const asi = 'Ability Score Improvement';
+const oldAsi = legacy[asi];
+originals.set(asi, [...oldAsi, ...oldAsi.map(text => text.replaceAll('|feats.html', ''))]);
 function description(en: string, text: string) {
   return originals.get(en.replaceAll('’', "'"))?.includes(text) ? ruleText(text) : text;
 }

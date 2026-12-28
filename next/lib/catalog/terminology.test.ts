@@ -64,3 +64,14 @@ it('舊職業資源只調整標籤，不動操作鍵或自創子職資源', () =
   expect(resourceName({ ...r, subclassFeatureKey: 'mine' })).toBe('荒野變身');
   expect(r.name).toBe('荒野變身');
 });
+
+it('能力值提升的目錄、舊角色和說明一致，保留自訂文字', () => {
+  const nameEn = 'Ability Score Improvement';
+  const description = '你獲得屬性值提升專長，或另一個你符合資格的自選專長。';
+  const f = CharacterFeature.parse({ nameEn, name: '屬性值提升', description });
+  expect(featureName(f)).toBe('能力值提升');
+  expect(featureText(f)).toBe('你獲得能力值提升專長，或另一個你符合資格的自選專長。');
+  expect(catalogText(['{@feat Ability Score Improvement|XPHB|屬性值提升}專長'])).toBe('能力值提升專長');
+  expect(featureName({ ...f, isCustom: true })).toBe(f.name);
+  expect(featureText({ ...f, description: description + '備註' })).toBe(description + '備註');
+});
