@@ -1,5 +1,6 @@
 'use client';
 
+import { masteryInfo, masteryLabel, masteryDetail, propertyLabel } from '@/lib/rules/weapon-labels';
 import { useState } from 'react';
 
 import { CoinAmount, CoinIcon } from '@/components/character/coins';
@@ -18,18 +19,6 @@ import { CP_PER_GP, CP_PER_SP } from '@/lib/rules/currency';
  * 單價改成 0 才拿得到東西。
  */
 
-/** 武器精通（2024 SRD 5.2）中文名與一句話效果。 */
-const MASTERY_INFO: Record<string, [string, string]> = {
-  Cleave: ['劈砍', '命中後可對緊鄰原目標的另一生物再攻擊一次（傷害不加屬性調整值）。'],
-  Graze: ['擦傷', '攻擊未命中時，仍造成等同屬性調整值的傷害。'],
-  Nick: ['迅斬', '雙持的額外攻擊可併入攻擊動作（每回合一次）。'],
-  Push: ['推撞', '命中時可將大型或更小的目標推離 10 呎。'],
-  Sap: ['弱化', '命中後目標的下一次攻擊檢定具劣勢。'],
-  Slow: ['遲滯', '命中後目標速度 −10 呎，直到你的下回合開始。'],
-  Topple: ['擊倒', '命中時可迫使目標進行體質豁免，失敗即陷入倒地。'],
-  Vex: ['擾亂', '命中後你對該目標的下一次攻擊檢定具優勢。'],
-};
-
 const ARMOR_NOTE: Record<string, string> = {
   light: '輕甲＋敏捷',
   medium: '中甲＋敏捷≤2',
@@ -44,18 +33,18 @@ const ARMOR_NOTE: Record<string, string> = {
  * 括號內是骰子或射程，取出來才能拼成一句人看得懂的話。
  */
 function propertyNote(p: string): string | null {
-  const paren = /\((.+)\)/.exec(p)?.[1];
-  switch (p.split(' ')[0]) {
+  const paren = /\((.+)\)/.exec(p)?.[1]?.replace(/^range\s+/i, '');
+  switch (p.toLowerCase().split(/[ (]/)[0]) {
     case 'finesse':
       return '靈巧：命中與傷害可取力量或敏捷較高者。';
     case 'versatile':
-      return `靈活：雙手持用時傷害改為 ${paren ?? '較高骰'}。`;
+      return `多用途：雙手持用時傷害改為 ${paren ?? '較高骰'}。`;
     case 'thrown':
       return `投擲：可擲出進行遠程攻擊${paren ? `，射程 ${paren}` : ''}。`;
     case 'light':
       return '輕型：適合雙持。';
     case 'heavy':
-      return '重型：小型生物使用時攻擊具劣勢。';
+      return '重型：近戰武器要求力量至少 13，遠程武器要求敏捷至少 13，未達要求時攻擊擲骰具有劣勢。';
     case 'two-handed':
       return '雙手：攻擊時須雙手持用。';
     case 'reach':
@@ -94,7 +83,7 @@ export function ItemDetailPane({
   const mastery = item.mastery?.[0];
   // entries 是 5etools 的巢狀結構，扁平化後才是可讀文字。
   const desc = ftFlattenEntries((item.entries as unknown[]) ?? []);
-  const m = mastery ? MASTERY_INFO[mastery] : undefined;
+  const m = mastery ? masteryInfo(mastery) : undefined;
 
   const stats: [string, React.ReactNode, string][] = [];
   if (item.damage_dice) {
@@ -124,11 +113,11 @@ export function ItemDetailPane({
     ]);
   }
   if (m && mastery) {
-    stats.push(['精通 MASTERY', <Big key="m">{m[0]}</Big>, mastery]);
+    stats.push(['精通 MASTERY', <Big key="m">{m.name}</Big>, m.en]);
   }
 
   const rules: string[] = [];
-  if (m && mastery) rules.push(`精通——${m[0]} ${mastery}：${m[1]}`);
+  for (const key of item.mastery) rules.push('精通 · ' + masteryDetail(key));
   for (const p of item.properties ?? []) {
     const note = propertyNote(p);
     if (note) rules.push(note);
@@ -161,10 +150,10 @@ export function ItemDetailPane({
         <div className="flex flex-wrap gap-1.5 px-4 pb-1">
           {item.subcategory && <Badge gold>{item.subcategory}</Badge>}
           {(item.properties ?? []).map((p) => (
-            <Badge key={p}>{p}</Badge>
+            <Badge key={p}>{propertyLabel(p)}</Badge>
           ))}
           {(item.mastery ?? []).map((k) => (
-            <Badge key={k}>{`mastery: ${MASTERY_INFO[k]?.[0] ?? k}`}</Badge>
+            <Badge key={k}>{'精通 · ' + masteryLabel(k)}</Badge>
           ))}
         </div>
       )}

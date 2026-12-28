@@ -1,4 +1,5 @@
 'use client';
+import { propertyLabel, masteryDetail, masteryLabel } from '@/lib/rules/weapon-labels';
 import { ClassPowers } from '@/components/classes/class-powers';
 
 import {WarlockPowers} from './warlock-powers';
@@ -45,7 +46,7 @@ const OTHER_ACTIONS: OtherAction[] = [
   { cn: '協助', en: 'Help', effect: '給予優勢', desc: '協助盟友：其下一次相關檢定，或攻擊你協助對付的目標時具有優勢。' },
   { cn: '躲藏', en: 'Hide', effect: '取得隱蔽', desc: '進行敏捷（隱匿）檢定以隱藏行蹤。' },
   { cn: '預備', en: 'Ready', effect: '設定觸發', desc: '預備一個動作，於指定觸發條件出現時以反應執行。' },
-  { cn: '搜索', en: 'Search', effect: '尋找線索', desc: '進行感知或調查檢定以察覺隱藏事物。' },
+  { cn: '搜索', en: 'Search', effect: '尋找線索', desc: '進行察覺或調查檢定以察覺隱藏事物。' },
   { cn: '使用物品', en: 'Use Object', effect: '互動物件', desc: '與一件物品互動或使用其特殊功能。' },
 ];
 
@@ -54,7 +55,7 @@ function attackCard(a: AttackEntry, i: number) {
     <EntryCard badge="攻" title={a.quantity > 1 ? `${a.name} ×${a.quantity}` : a.name} subtitle={a.nameEn}
       meta={a.hitBonus === null ? null : `命中 ${a.hitBonus >= 0 ? '+' : ''}${a.hitBonus}`} value={a.damage}
       valueClass={a.damage ? damageClass(a.damageType) : 'text-gold-dim'}
-      description={[...a.properties,a.mastery?`武器精通：${a.mastery}${a.mastery.toLowerCase()==='nick'?' — 輕型武器的額外攻擊可納入攻擊動作，不耗附贈動作；每回合一次。':a.mastery.toLowerCase()==='vex'?' — 命中並造成傷害後，你對該目標的下一次攻擊有優勢，須在下回合結束前使用。':''}`:''].filter(Boolean).join(' · ')||null} emphasizeBadge>
+      description={[...a.properties.map(propertyLabel), a.mastery ? '武器精通 · ' + masteryDetail(a.mastery) : ''].filter(Boolean).join(' · ')||null} emphasizeBadge>
       {a.divineStrike && (
         <>
           <p className="text-ui text-text-primary">
@@ -64,7 +65,7 @@ function attackCard(a: AttackEntry, i: number) {
         </>
       )}
     </EntryCard>
-    {(a.sneakAttack||a.mastery)&&<p className="px-3 py-1 text-small text-gold">{[a.mastery?`精通 ${a.mastery}`:'',a.sneakAttack?`偷襲 +${a.sneakAttack}（符合條件時）`:''].filter(Boolean).join(' · ')}</p>}
+    {(a.sneakAttack||a.mastery)&&<p className="px-3 py-1 text-small text-gold">{[a.mastery?`精通 ${masteryLabel(a.mastery)}`:'',a.sneakAttack?`偷襲 +${a.sneakAttack}（符合條件時）`:''].filter(Boolean).join(' · ')}</p>}
   </div>;
 }
 

@@ -1,3 +1,4 @@
+import { skillLabel } from '@/lib/rules/skill-label';
 import creationData from '@/lib/creation/creation-data.json';
 import { z } from 'zod';
 import type { Character } from '@/lib/domain/character';
@@ -26,10 +27,12 @@ export function featAcBonus(c: Character) {
 export function featWeaponBonus(c: Character, scope: 'melee' | 'ranged' | 'unarmed') {
   return featEffects(c).reduce((sum, e) => e.kind === 'weapon' && (e.scope === scope || (e.scope === 'all' && scope !== 'unarmed')) ? { attack: sum.attack + e.attack, damage: sum.damage + e.damage } : sum, { attack: 0, damage: 0 });
 }
-export const featSkillBonus = (c: Pick<Character, 'features'>, name: string, nameEn: string) => featEffects(c).reduce((sum, e) => sum + (e.kind === 'skill' && [name, nameEn].includes(e.skill) ? e.value : 0), 0);
+export const featSkillBonus = (c: Pick<Character, 'features'>, name: string, nameEn: string) =>
+  featEffects(c).reduce((sum, e) => sum + (e.kind === 'skill' &&
+    (e.skill === nameEn || skillLabel(e.skill) === skillLabel(name)) ? e.value : 0), 0);
 export function featEffectLabel(e: FeatEffect) {
   const signed = (n: number) => `${n >= 0 ? '+' : ''}${n}`;
   if (e.kind === 'ac') return `${({ always: '常駐', armored: '著甲時', unarmored: '未著甲時', shield: '持盾時' })[e.condition]} AC ${signed(e.value)}`;
-  if (e.kind === 'skill') return `${creationData.skills.find(s => s.nameEn === e.skill)?.name ?? e.skill} ${signed(e.value)}`;
+  if (e.kind === 'skill') return `${skillLabel(creationData.skills.find(s => s.nameEn === e.skill)?.name ?? e.skill)} ${signed(e.value)}`;
   return `${({ all: '所有武器', melee: '近戰武器', ranged: '遠程武器', unarmed: '徒手' })[e.scope]}命中 ${signed(e.attack)}／傷害 ${signed(e.damage)}`;
 }

@@ -1,3 +1,4 @@
+import { skillLabel } from '@/lib/rules/skill-label';
 import { ParchmentCard } from '@/components/ui/decorations';
 import { sizeCn } from '@/lib/creation/data';
 import type { CustomSpecies } from '@/lib/species/types';
@@ -39,7 +40,7 @@ export function SpeciesBody({ s }: { s: CustomSpecies }) {
         {s.skillPickCount > 0 && (
           <Row
             label={`種族技能（選 ${s.skillPickCount}）`}
-            value={s.skillPickFrom.join('、')}
+            value={s.skillPickFrom.map(skillLabel).join('、')}
           />
         )}
       </ParchmentCard>

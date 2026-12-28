@@ -1,3 +1,4 @@
+import { isPerception } from '@/lib/rules/skill-label';
 import { classLevel, customSlots, syncCustomClass } from '@/lib/classes/rules';
 import { reconcileEquipmentHp } from './equipment-effects';
 import {backfillWarlock} from './warlock';
@@ -215,7 +216,7 @@ export function applyLevelUp(
     modifier: proficientBonus(scores[s.abilityType].modifier, s.proficient, pb),
   }));
   const perceptionProficient =
-    skills.find((s) => s.name === '感知')?.proficient ?? false;
+    skills.find(isPerception)?.proficient ?? false;
 
   // 已用數保留並夾至新上限——升級不是休息，消耗掉的不會回來。
   const oldUsed = Object.fromEntries(c.spellSlots.map((s) => [s.level, s.used]));

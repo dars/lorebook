@@ -1,3 +1,4 @@
+import { skillLabel } from '@/lib/rules/skill-label';
 import { CoinAmount } from '@/components/character/coins';
 import { CustomBadge } from '@/components/character/custom-badge';
 import { ParchmentCard } from '@/components/ui/decorations';
@@ -23,7 +24,7 @@ export function BackgroundBody({ b }: { b: CustomBackground }) {
 
       <ParchmentCard className="p-4">
         <Row label="能力值加值候選" value={abilityLabels(b.abilities)} />
-        <Row label="技能熟練" value={b.skills.join('、')} />
+        <Row label="技能熟練" value={b.skills.map(skillLabel).join('、')} />
         {b.toolProficiency && (
           <Row label="工具熟練" value={b.toolProficiency} />
         )}

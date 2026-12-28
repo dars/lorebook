@@ -79,7 +79,7 @@ export const CLASS_RESOURCE_RULES: Rule[] = [
   },
   {
     classEn: 'Fighter',
-    name: '第二風',
+    name: '回氣',
     nameEn: 'Second Wind',
     formula: 'levelTable',
     levelTable: [2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],

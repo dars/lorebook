@@ -48,15 +48,28 @@ it('本次19級專長由主表單處理，補選頁仍保留缺漏的19級選擇
 });
 
 import {fighterActions,backfillFighterFeatures} from './fighter-features';
-it('舊戰士補第二風，不重複新增或覆蓋說明',()=>{
+it('舊戰士補回氣，不重複新增或覆蓋說明',()=>{
  const c=fighter(20);const filled=backfillFighterFeatures(c);
  expect(filled.features.filter(f=>f.nameEn==='Second Wind')).toHaveLength(1);
  expect(backfillFighterFeatures(filled)).toBe(filled);
  expect(parseCharacter(c).features.some(f=>f.nameEn==='Second Wind')).toBe(true);
 });
-it('第二風屬附贈動作，動作如潮不耗動作並沿用剩餘次數',()=>{
+it('回氣屬附贈動作，動作如潮不耗動作並沿用剩餘次數',()=>{
  const c=fighter(20);c.resources=deriveClassResources('Fighter',20,c.abilityScores).map(r=>({...r,current:0}));
  expect(fighterActions(c)).toEqual(expect.arrayContaining([expect.objectContaining({nameEn:'Second Wind',kind:'bonus',value:'恢復 1d10＋20 HP',meta:'剩餘 0/4 次'}),expect.objectContaining({nameEn:'Action Surge',kind:'free',meta:'剩餘 0/2 次'})]));
  expect(fighterActions(fighter(1))).toHaveLength(1);
  expect(fighterActions({...c,classNameEn:'Wizard'})).toEqual([]);
+});
+
+it('舊戰士第二風改稱回氣，保留玩家說明、剩餘次數和同名自創特性', () => {
+  const c = fighter(5);
+  const resource = deriveClassResources('Fighter', 5, c.abilityScores).find(r => r.nameEn === 'Second Wind')!;
+  const feature = { name: '第二風', nameEn: 'Second Wind', description: '玩家筆記', source: '職業', isCustom: false };
+  const loaded = parseCharacter({ ...c, features: [feature, { ...feature, isCustom: true }],
+    resources: [{ ...resource, name: '第二風', current: 1 }] });
+  expect(loaded.features.map(f => f.name)).toEqual(['回氣', '第二風']);
+  expect(loaded.features[0].description).toBe('玩家筆記');
+  expect(loaded.resources[0]).toMatchObject({ name: '回氣', current: 1, max: 3 });
+  expect(fighterActions(loaded)[0]).toMatchObject({ name: '回氣', meta: '剩餘 1/3 次' });
+  expect(backfillFighterFeatures(loaded)).toBe(loaded);
 });

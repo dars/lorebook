@@ -1,3 +1,4 @@
+import { isPerception } from '@/lib/rules/skill-label';
 import { syncSubclassResources } from '@/lib/rules/subclass-resources';
 import { stripSubclassSpells, syncSubclassSpells } from '../subclass-spells';
 import { applyBackgroundEquipment, backgroundEquipmentIssue } from './background-equipment';
@@ -303,7 +304,7 @@ export function recalculateChoiceSkills(c: Character): Character {
         const prof = skill.proficient ? c.proficiencyBonus * (skill.expertise ? 2 : 1) : c.classNameEn === 'Bard' && c.level >= 2 ? Math.floor(c.proficiencyBonus / 2) : 0;
         return { ...skill, modifier: mod + prof + (boosted.includes(skill.nameEn) ? Math.max(1, wis) : 0) };
     });
-    return { ...c, skills, passivePerception: 10 + (skills.find(v => v.nameEn === 'Perception' || v.name === '感知')?.modifier ?? wis), initiative: c.abilityScores.dex.modifier + (hasAlert(c) ? c.proficiencyBonus : 0) };
+    return { ...c, skills, passivePerception: 10 + (skills.find(isPerception)?.modifier ?? wis), initiative: c.abilityScores.dex.modifier + (hasAlert(c) ? c.proficiencyBonus : 0) };
 }
 export function beginChoiceRest(c: Character, rest: 'short' | 'long'): Character {
     return { ...c, progression: { selections: { ...baseline(c) }, grantedSkills: c.progression?.grantedSkills ?? [], grantedTools: c.progression?.grantedTools ?? [], grantedLanguages: c.progression?.grantedLanguages ?? [], rest, restSpent: {} } };

@@ -1,3 +1,4 @@
+import { skillLabel } from '@/lib/rules/skill-label';
 import { equipmentStats, abilityEquipmentSources, effectiveSavingThrow } from '@/lib/rules/equipment-effects';
 import { CollapsibleSection } from '@/components/ui/collapsible-section';
 import { ParchmentCard } from '@/components/ui/decorations';
@@ -143,7 +144,7 @@ export function AbilitiesTab({ c }: { c: Character }) {
                           s.proficient ? 'text-text-primary' : 'text-text-secondary'
                         }`}
                       >
-                        {s.name}
+                        {skillLabel(s.name)}
                       </span>
                       <span className="font-label text-eyebrow text-text-primary/70">
                         {s.nameEn}

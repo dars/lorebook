@@ -1,3 +1,5 @@
+import { masteryLabel } from '@/lib/rules/weapon-labels';
+import { skillLabel } from '@/lib/rules/skill-label';
 import { classLevel, customSlots } from '@/lib/classes/rules';
 import { backgroundEquipmentOptions } from './background-equipment';
 import type { CustomFeat } from '@/lib/feats/types';
@@ -48,7 +50,7 @@ export type ChoiceGroup = {
     recovery?: 'short' | 'long';
     unlimited?: boolean;
 };
-const skillOptions = SKILLS.map(s => ({ id: s.nameEn, name: s.name }));
+const skillOptions = SKILLS.map(s => ({ id: s.nameEn, name: skillLabel(s.name) }));
 const asOptions = (spells: ChoiceSpell[]) => spells.map(s => ({ id: s.id, name: s.name, detail: [s.homebrew ? '自創收藏' : '', s.eng_name, s.level === 0 ? '戲法' : `${s.level} 環`].filter(Boolean).join(' · '), description: s.homebrew?.description ?? ftFlattenEntries(s.entries) }));
 /** 不依靠翻譯文字判斷子職。自訂快照永遠不套 SRD 子職的額外規則。 */
 export function hasSrdSubclass(c: Character): boolean {
@@ -131,10 +133,10 @@ export function choiceGroups(c: Character, catalog: ChoiceCatalog, selected: Sel
     if (['Barbarian', 'Fighter', 'Paladin', 'Ranger', 'Rogue'].includes(cls)) {
         const count = cls === 'Fighter' ? 3 + Number(lv >= 4) + Number(lv >= 10) + Number(lv >= 16) : cls === 'Barbarian' ? 2 + Number(lv >= 4) + Number(lv >= 10) : 2;
         const weapons = catalog.items.filter(w => w.category === 'weapon' && w.mastery.length > 0 && (cls !== 'Barbarian' || w.subcategory.includes('近戰')) && (cls !== 'Rogue' || w.subcategory.includes('簡易') || w.properties.some(p => /^(finesse|light)/i.test(p))));
-        simple('mastery', '武器精通', 1, count, weapons.map(w => ({ id: w.id, name: w.name, detail: `${w.eng_name} · ${w.mastery.join('、')}` })), { replace: { when: 'long', count: ['Barbarian', 'Fighter'].includes(cls) ? 1 : 99 } });
+        simple('mastery', '武器精通', 1, count, weapons.map(w => ({ id: w.id, name: w.name, detail: `${w.eng_name} · ${w.mastery.map(masteryLabel).join('、')}` })), { replace: { when: 'long', count: ['Barbarian', 'Fighter'].includes(cls) ? 1 : 99 } });
     }
     if (cls === 'Barbarian')
-        skill('primal-skill', '原初知識 · 技能', 3, 1, skillOptions.filter(s => CLASSES.find(x => x.en === cls)!.skillChoices.includes(s.name)));
+        skill('primal-skill', '原初知識 · 技能', 3, 1, skillOptions.filter(s => CLASSES.find(x => x.en === cls)!.skillChoices.map(skillLabel).includes(s.name)));
     if (cls === 'Bard') {
         skill('expertise-2', '專精', 2, 2, skillOptions, true);
         skill('expertise-9', '額外專精', 9, 2, skillOptions, true);

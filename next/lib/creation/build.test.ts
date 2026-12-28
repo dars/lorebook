@@ -178,7 +178,7 @@ describe('組裝角色', () => {
     );
     expect(c.spellSlots).toEqual([]);
     expect(c.spellDc).toBe(0);
-    expect(c.resources.some((r) => r.name === '第二風')).toBe(true);
+    expect(c.resources.some((r) => r.name === '回氣')).toBe(true);
   });
 
   it('分數上限 20——高基礎值加背景加值不會溢出', () => {

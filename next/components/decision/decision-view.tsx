@@ -1,4 +1,5 @@
 'use client';
+import { skillLabel } from '@/lib/rules/skill-label';
 import { combatRollBreakdown, combatStats } from '@/lib/rules/combat-rolls';
 import { equipmentStats, effectiveSavingThrow } from '@/lib/rules/equipment-effects';
 
@@ -565,7 +566,7 @@ function ChecksPanel({ c, desktop, selection }: { c: Character; desktop: boolean
       prof: equipmentStats(c).abilityScores[k].proficientSave,
     })),
     equipmentStats(c).skills.map((s) => ({
-      name: s.name,
+      name: skillLabel(s.name),
       nameEn: s.nameEn,
       value: s.modifier,
       prof: s.proficient,

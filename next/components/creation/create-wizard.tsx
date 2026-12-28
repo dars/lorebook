@@ -1,4 +1,5 @@
 'use client';
+import { skillLabel } from '@/lib/rules/skill-label';
 import { withClassSpells } from '@/lib/classes/rules';
 import { toClassOption } from '@/lib/classes/options';
 
@@ -537,7 +538,7 @@ export function CreateWizard({
                   description={bg.description}
                   chips={
                     <>
-                      <StatChip label="技能" value={bg.skills.join('、')} />
+                      <StatChip label="技能" value={bg.skills.map(skillLabel).join('、')} />
                       <StatChip label="起源專長" value={bg.originFeat} />
                       {bg.toolProficiency && (
                         <StatChip label="工具" value={bg.toolProficiency} />
@@ -685,7 +686,7 @@ export function CreateWizard({
                     key={n}
                     className="rounded-chip border border-gold/40 bg-gold/10 px-3 py-1.5 text-ui text-gold"
                   >
-                    {n}
+                    {skillLabel(n)}
                   </span>
                 ))}
               </div>
@@ -812,7 +813,7 @@ function SkillPicker({
           >
             <span className={`size-2 rounded-full ${on ? 'bg-gold' : 'border border-border'}`} />
             <span className={`text-ui ${on ? 'text-gold' : 'text-text-primary'}`}>
-              {n}
+              {skillLabel(n)}
             </span>
             <span className="font-label text-tiny text-text-primary/70">{en}</span>
             {by && (
@@ -952,7 +953,7 @@ function Confirm({ c }: { c: ReturnType<typeof buildCharacter> | null }) {
             熟練技能
           </div>
           <div className="mt-1 text-ui leading-relaxed text-text-light">
-            {c.skills.filter((s) => s.proficient).map((s) => s.name).join('、') || '無'}
+            {c.skills.filter((s) => s.proficient).map((s) => skillLabel(s.name)).join('、') || '無'}
           </div>
           <div className="font-label mt-3 text-eyebrow tracking-[1.5px] text-section-label">
             豁免熟練

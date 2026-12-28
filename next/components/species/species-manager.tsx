@@ -1,4 +1,5 @@
 'use client';
+import { skillLabel } from '@/lib/rules/skill-label';
 import { HomebrewItemMeta } from '@/components/homebrew/item-meta';
 import { Choices } from '@/components/ui/choice-chips';
 import { LimitedUseFields } from '@/components/homebrew/limited-use-fields';
@@ -318,7 +319,7 @@ export function SpeciesManager({
                             : 'border-border-2 text-text-secondary'
                         }`}
                       >
-                        {s.name}
+                        {skillLabel(s.name)}
                       </button>
                     );
                   })}

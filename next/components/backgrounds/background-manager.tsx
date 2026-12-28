@@ -1,4 +1,5 @@
 'use client';
+import { skillLabel } from '@/lib/rules/skill-label';
 import { HomebrewItemMeta } from '@/components/homebrew/item-meta';
 import { useRouter } from 'next/navigation';
 import type { CustomFeat } from '@/lib/feats/types';
@@ -160,7 +161,7 @@ export function BackgroundManager({
             </div>
             <p className="mt-1 text-small text-text-secondary">
               {b.abilities.map((a) => ABILITY_LABELS[a] ?? a).join('、')}・
-              {b.skills.join('、')}・{b.originFeat}
+              {b.skills.map(skillLabel).join('、')}・{b.originFeat}
               {b.originFeatCustom && '（自訂）'}
               {b.toolProficiency && `・${b.toolProficiency}`}
             </p>
@@ -254,7 +255,7 @@ export function BackgroundManager({
                         on ? 'border-gold bg-gold/10 text-gold' : 'border-border-2 text-text-secondary'
                       }`}
                     >
-                      {s.name}
+                      {skillLabel(s.name)}
                     </button>
                   );
                 })}

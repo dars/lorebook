@@ -1,3 +1,5 @@
+import { featureDescription, propertyLabel } from '@/lib/rules/weapon-labels';
+import { skillLabel } from '@/lib/rules/skill-label';
 import { featEffectLabel } from '@/lib/feats/effects';
 import { equipmentStats, EQUIPMENT_ABILITIES, abilityEquipmentSources, equipmentEffectLabel, effectiveSavingThrow } from '@/lib/rules/equipment-effects';
 import {effectiveSpellDc} from '@/lib/rules/sorcerer';
@@ -96,7 +98,7 @@ export function CharacterPrintSheet({ c }: { c: Character }) {
       <div className={styles.columns}>
         <Section title="技能">
           <table><colgroup><col style={{ width: '40%' }} /><col style={{ width: '18%' }} /><col style={{ width: '18%' }} /><col style={{ width: '24%' }} /></colgroup><thead><tr><th>技能</th><th>屬性</th><th>加值</th><th className={styles.handwriteCell}>調整後</th></tr></thead><tbody>
-            {equipmentStats(c).skills.map((skill, i) => <tr key={i}><td>{skill.expertise ? '◆ ' : skill.proficient ? '● ' : ''}{skill.name}</td><td>{skill.abilityType}</td><td>{sign(skill.modifier)}</td><td className={styles.handwriteCell} /></tr>)}
+            {equipmentStats(c).skills.map((skill, i) => <tr key={i}><td>{skill.expertise ? '◆ ' : skill.proficient ? '● ' : ''}{skillLabel(skill.name)}</td><td>{skill.abilityType}</td><td>{sign(skill.modifier)}</td><td className={styles.handwriteCell} /></tr>)}
             {equipmentStats(c).skills.length === 0 && <tr><td colSpan={4}>尚無技能</td></tr>}
           </tbody></table>
         </Section>
@@ -128,16 +130,16 @@ export function CharacterPrintSheet({ c }: { c: Character }) {
         <p className={styles.meta}>金錢與數量為起始值；空欄供記錄目前餘額、數量或裝備狀態。</p>
         <div className={styles.coins}>{COIN_SPECS.map(({ code, label }) => <div key={code}><small>{label}</small><span><CoinIcon code={code} /> {c.currency[code]}</span><div><WriteLine /></div></div>)}</div>
         <table className={styles.inventory}><colgroup><col style={{ width: '25%' }} /><col style={{ width: '8%' }} /><col style={{ width: '12%' }} /><col style={{ width: '15%' }} /><col style={{ width: '40%' }} /></colgroup><thead><tr><th>物品</th><th>起始<small>數量</small></th><th className={styles.handwriteCell}>目前數量</th><th>裝備狀態</th><th>說明</th></tr></thead><tbody>
-          {c.equipment.map((item, i) => <tr key={i}><td>{item.name}{item.nameEn && <small>{item.nameEn}</small>}</td><td>{item.quantity}</td><td className={styles.handwriteCell} /><td>{[item.equipped && '已裝備', item.requiresAttunement && (item.attuned ? '已同調' : '待同調'), item.quest && '任務'].filter(Boolean).join('、') || '—'}<div><WriteLine /></div></td><td>{[item.type, item.damage, item.damageType, ...item.properties, ...(item.effects ?? []).map(equipmentEffectLabel), item.description].filter(Boolean).join(' · ') || '—'}</td></tr>)}
+          {c.equipment.map((item, i) => <tr key={i}><td>{item.name}{item.nameEn && <small>{item.nameEn}</small>}</td><td>{item.quantity}</td><td className={styles.handwriteCell} /><td>{[item.equipped && '已裝備', item.requiresAttunement && (item.attuned ? '已同調' : '待同調'), item.quest && '任務'].filter(Boolean).join('、') || '—'}<div><WriteLine /></div></td><td>{[item.type, item.damage, item.damageType, ...item.properties.map(propertyLabel), ...(item.effects ?? []).map(equipmentEffectLabel), item.description].filter(Boolean).join(' · ') || '—'}</td></tr>)}
           {c.equipment.length === 0 && <tr><td colSpan={5}>沒有物品</td></tr>}
         </tbody></table>
         {c.equipment.flatMap((item, i) => (item.resources ?? []).map((resource, j) => <p key={`${i}-${j}`} className={styles.meta}>{item.name} · {resource.name}：起始 {resource.current} / {resource.max} · {resource.recovery === 'long' ? '長休回復' : '手動回復（例如黎明）'} · 目前 <WriteLine /></p>))}
       </Section>
 
-      {c.features.length > 0 && <Section title="特性與專長" newPage>{c.features.map((feature, i) => <PrintEntry key={i} text={feature.description}>
+      {c.features.length > 0 && <Section title="特性與專長" newPage>{c.features.map((feature, i) => <PrintEntry key={i} text={featureDescription(feature)}>
         <h3>{feature.name}{feature.isCustom && '（自創）'}</h3>
         <p className={styles.meta}>{[featureSubtitle(feature), feature.source, featureArmorViolation(c, feature)].filter(Boolean).join(' · ')}</p>
-        <p>{feature.description}</p>{feature.homebrewFeat?.effects.map((e,i)=><p key={i}>{featEffectLabel(e)}</p>)}
+        <p>{featureDescription(feature)}</p>{feature.homebrewFeat?.effects.map((e,i)=><p key={i}>{featEffectLabel(e)}</p>)}
       </PrintEntry>)}</Section>}
 
       {caster && <Section title="施法與法術">

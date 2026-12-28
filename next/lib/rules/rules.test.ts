@@ -106,7 +106,8 @@ describe('deriveClassResources 對拍（8 職業 × 1–20 級）', () => {
   )('%s', (_d, c) => {
     expect(
       deriveClassResources(c.input.classEn, c.input.level, scores(c.input.scores)),
-    ).toEqual(c.output);
+    // 保留 Flutter 快照；只有戰士 Second Wind 的中文名改譯。
+    ).toEqual(c.output.map(r => r.nameEn === 'Second Wind' && r.name === '第二風' ? { ...r, name: '回氣' } : r));
   });
 });
 
