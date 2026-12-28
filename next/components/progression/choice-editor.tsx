@@ -8,6 +8,23 @@ import { useState } from 'react';
 import type { Character } from '@/lib/domain/character';
 import { choiceGroups, type ChoiceCatalog, type ChoiceGroup, type Selections } from '@/lib/rules/progression/groups';
 import { replacementLimit, validateChoices, type ChoiceContext } from '@/lib/rules/progression/engine';
+function WeaponNotes({ option }: { option: ChoiceGroup['options'][number] }) {
+  const notes = option.weaponNotes;
+  if (!notes) return null;
+  return (
+    <div className="min-w-0 break-words px-3 pb-2 text-small leading-relaxed">
+      <p className="text-gold">{notes.damage}</p>
+      <p className="text-text-secondary">{notes.mastery}</p>
+      {notes.properties.length > 0 && (
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center text-gold">武器詞條與效果</summary>
+          {notes.properties.map(line => <p key={line} className="mb-1 text-text-secondary">{line}</p>)}
+        </details>
+      )}
+    </div>
+  );
+}
+
 export function ChoiceEditor({ character, catalog, value: rawValue, onChange, context = 'backfill' }: {
     character: Character;
     catalog: ChoiceCatalog;
@@ -91,12 +108,18 @@ function Group({ group: g, character: c, value, onChange, context, issues, prepa
         已計入手動準備的 {preparation.manual.length} 個法術。勾選同一法術會改由職業管理，不會重複計算。
       </p>}
       {g.detail && <p className="mb-2 text-small text-text-secondary">{g.detail}</p>}
+      {locked && g.id === 'mastery' && g.options.filter(o => value.includes(o.id)).map(o => (
+        <div key={o.id} className="mb-2 rounded-chip border border-border-2">
+          <p className="px-3 pt-2 text-ui">{o.name} <span className="text-small text-text-secondary">{o.detail}</span></p>
+          <WeaponNotes option={o} />
+        </div>
+      ))}
       {locked ? <p className="text-small text-text-secondary">已完成。{g.replace ? `可在${g.replace.when === 'level' ? '下次升級' : g.replace.when === 'long' ? '長休' : '短休或長休'}後替換。` : '此為取得時的固定選擇。'}</p> : <>
         {before.length > 0 && limit > 0 && <p className="mb-2 text-small text-section-label">本次可替換 {limit >= 99 ? '整份清單' : `${limit} 項`}。請先取消舊項目，再選新項目。</p>}
         {g.kind === 'form' ? <FormPicker value={value} onChange={onChange} count={g.count} level={c.level}/> : <>
           {g.options.length > 8 && <input aria-label={`搜尋${g.title}`} placeholder="搜尋名稱…" value={search} onChange={e => setSearch(e.target.value)} className="mb-2 min-h-11 w-full rounded-chip border border-border bg-surface-2 px-3 text-ui text-text-primary"/>}
-          <div className="max-h-72 overflow-y-auto rounded-chip border border-border-2 divide-y divide-border-2">
-            {matches.map(o => <div key={o.id} className={`relative ${value.includes(o.id) ? 'bg-gold/10' : ''}`}><label className={`flex min-h-11 cursor-pointer items-start gap-2 px-3 py-2 ${o.description ? 'pr-24' : ''}`}><input type="checkbox" className="mt-1 size-4 shrink-0 accent-gold" checked={value.includes(o.id)} disabled={!value.includes(o.id) && (!!o.disabledReason || full(o.id))} onChange={() => toggle(o.id)}/><span className="min-w-0 text-ui text-text-primary">{o.name}{o.detail && <span className="mt-0.5 block text-small text-text-secondary">{o.detail}</span>}{o.priceCp !== undefined && <span className="mt-1 block"><CoinAmount cp={o.priceCp} goldOnly/></span>}{o.disabledReason && <span className="block text-small text-section-label">{o.disabledReason}</span>}</span></label>{o.description && <details className="px-3 text-small text-text-secondary"><summary className="absolute right-3 top-0 inline-flex min-h-11 cursor-pointer items-center text-gold">查看效果</summary><p className="whitespace-pre-wrap pb-2 text-ui leading-relaxed text-text-primary">{o.description}</p></details>}</div>)}
+          <div className={`${g.id === 'mastery' ? 'max-h-[60dvh]' : 'max-h-72'} overflow-y-auto rounded-chip border border-border-2 divide-y divide-border-2`}>
+            {matches.map(o => <div key={o.id} className={`relative ${value.includes(o.id) ? 'bg-gold/10' : ''}`}><label className={`flex min-h-11 cursor-pointer items-start gap-2 px-3 py-2 ${o.description ? 'pr-24' : ''}`}><input type="checkbox" className="mt-1 size-4 shrink-0 accent-gold" checked={value.includes(o.id)} disabled={!value.includes(o.id) && (!!o.disabledReason || full(o.id))} onChange={() => toggle(o.id)}/><span className="min-w-0 text-ui text-text-primary">{o.name}{o.detail && <span className="mt-0.5 block text-small text-text-secondary">{o.detail}</span>}{o.priceCp !== undefined && <span className="mt-1 block"><CoinAmount cp={o.priceCp} goldOnly/></span>}{o.disabledReason && <span className="block text-small text-section-label">{o.disabledReason}</span>}</span></label>{o.weaponNotes && <WeaponNotes option={o} />}{o.description && <details className="px-3 text-small text-text-secondary"><summary className="absolute right-3 top-0 inline-flex min-h-11 cursor-pointer items-center text-gold">查看效果</summary><p className="whitespace-pre-wrap pb-2 text-ui leading-relaxed text-text-primary">{o.description}</p></details>}</div>)}
             {!matches.length && <p className="p-3 text-small text-text-secondary">目前沒有候選項目。法術書或前置選擇完成後會出現；若內容庫離線，請稍後重試。</p>}
           </div>
         </>}

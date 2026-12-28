@@ -1,6 +1,7 @@
 'use client';
 
-import { masteryInfo, masteryLabel, masteryDetail, propertyLabel } from '@/lib/rules/weapon-labels';
+import { damageLabel } from '@/lib/rules/damage-labels';
+import { masteryInfo, masteryLabel, masteryDetail, propertyLabel, propertyDetail } from '@/lib/rules/weapon-labels';
 import { useState } from 'react';
 
 import { CoinAmount, CoinIcon } from '@/components/character/coins';
@@ -25,40 +26,6 @@ const ARMOR_NOTE: Record<string, string> = {
   heavy: '重甲固定',
   shield: '盾牌加值',
 };
-
-/**
- * 武器屬性標籤的白話解釋（規則卡用）。
- *
- * 資料庫存的是 5etools 的原字串（`versatile (1d10)`、`thrown (range 20/60)`），
- * 括號內是骰子或射程，取出來才能拼成一句人看得懂的話。
- */
-function propertyNote(p: string): string | null {
-  const paren = /\((.+)\)/.exec(p)?.[1]?.replace(/^range\s+/i, '');
-  switch (p.toLowerCase().split(/[ (]/)[0]) {
-    case 'finesse':
-      return '靈巧：命中與傷害可取力量或敏捷較高者。';
-    case 'versatile':
-      return `多用途：雙手持用時傷害改為 ${paren ?? '較高骰'}。`;
-    case 'thrown':
-      return `投擲：可擲出進行遠程攻擊${paren ? `，射程 ${paren}` : ''}。`;
-    case 'light':
-      return '輕型：適合雙持。';
-    case 'heavy':
-      return '重型：近戰武器要求力量至少 13，遠程武器要求敏捷至少 13，未達要求時攻擊擲骰具有劣勢。';
-    case 'two-handed':
-      return '雙手：攻擊時須雙手持用。';
-    case 'reach':
-      return '觸及：攻擊距離 +5 呎。';
-    case 'ammunition':
-      return `彈藥：需消耗彈藥${paren ? `，射程 ${paren}` : ''}。`;
-    case 'loading':
-      return '裝填：每次行動不論攻擊次數僅能射擊一次。';
-    case 'special':
-      return '特殊：規則見完整說明。';
-    default:
-      return null;
-  }
-}
 
 export function ItemDetailPane({
   item,
@@ -90,7 +57,7 @@ export function ItemDetailPane({
     stats.push([
       '傷害 DAMAGE',
       <Big key="d">{item.damage_dice}</Big>,
-      item.damage_type ?? '—',
+      damageLabel(item.damage_type) || '—',
     ]);
   }
   if (item.ac_base) {
@@ -118,10 +85,7 @@ export function ItemDetailPane({
 
   const rules: string[] = [];
   for (const key of item.mastery) rules.push('精通 · ' + masteryDetail(key));
-  for (const p of item.properties ?? []) {
-    const note = propertyNote(p);
-    if (note) rules.push(note);
-  }
+  rules.push(...item.properties.map(propertyDetail));
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -164,7 +128,7 @@ export function ItemDetailPane({
             {stats.map(([label, value, note]) => (
               <div
                 key={label}
-                className="w-32 rounded-card border border-border-2 bg-surface-1 px-2 py-3 text-center"
+                className="min-w-32 max-w-full rounded-card border border-border-2 bg-surface-1 px-2 py-3 text-center"
               >
                 <span className="font-label block text-eyebrow tracking-[1.2px] text-section-label">
                   {label}

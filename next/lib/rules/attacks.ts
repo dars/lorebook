@@ -27,6 +27,8 @@ export type AttackEntry = {
   sneakAttack?: string;
   divineStrike?: string;
   mastery?: string;
+  /** 僅供畫面查詢舊裝備的目錄資料，不寫入角色。 */
+  equipmentIndex?: number;
 };
 
 /**
@@ -35,7 +37,7 @@ export type AttackEntry = {
  * 武器命中＝屬性調整值（finesse 取力／敏較高）＋熟練；傷害＝傷害骰＋同屬性
  * 調整值。徒手（2024 全角色皆有）：命中＝力調＋熟練，傷害＝1＋力調，下限 0。
  */
-export function attackEntries(c: Character): AttackEntry[] {
+export function attackEntries(c: Character, includeEquipmentIndex = false): AttackEntry[] {
   const str = effectiveAbility(c, 'str').modifier;
   const dex = effectiveAbility(c, 'dex').modifier;
   const prof = c.proficiencyBonus;
@@ -43,7 +45,7 @@ export function attackEntries(c: Character): AttackEntry[] {
 
   const entries: AttackEntry[] = [];
 
-  for (const e of c.equipment) {
+  for (const [index, e] of c.equipment.entries()) {
     if (e.itemType !== 'weapon' || !e.equipped || !canEquip(e)) continue;
 
     if (e.damage === '') {
@@ -57,6 +59,7 @@ export function attackEntries(c: Character): AttackEntry[] {
         quantity: e.quantity,
         unarmed: false,
         properties: e.properties,
+        ...(includeEquipmentIndex && { equipmentIndex: index }),
       });
       continue;
     }
@@ -82,6 +85,7 @@ export function attackEntries(c: Character): AttackEntry[] {
       quantity: e.quantity,
       unarmed: false,
       properties: e.properties,
+      ...(includeEquipmentIndex && { equipmentIndex: index }),
       ...(c.classNameEn==='Rogue'&&(e.finesse||ranged)?{sneakAttack:`${sneakDice(c.level)}d6`}:{}),
       ...weaponMastery(c,e.nameEn),
     });
@@ -119,7 +123,7 @@ export function attacksPerAction(c:Character):number {
  return ['Barbarian','Monk','Paladin','Ranger'].includes(c.classNameEn)&&c.level>=5?2:1;
 }
 
-function weaponMastery(c:Character,name:string):{mastery?:string}{
+export function weaponMastery(c:Character,name:string):{mastery?:string}{
  const feature=c.features.find(f=>!f.isCustom&&f.nameEn===name&&(f.progressionSource==='mastery'||f.name.startsWith('武器精通')));
  if(!feature)return {};
  const property=feature.description.match(/\b(Cleave|Graze|Nick|Push|Sap|Slow|Topple|Vex)\b/i)?.[0];

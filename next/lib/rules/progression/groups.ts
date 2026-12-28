@@ -1,4 +1,5 @@
-import { masteryLabel } from '@/lib/rules/weapon-labels';
+import { damageLabel } from '@/lib/rules/damage-labels';
+import { masteryLabel, masteryInfo, propertyDetail } from '@/lib/rules/weapon-labels';
 import { skillLabel } from '@/lib/rules/skill-label';
 import { classLevel, customSlots } from '@/lib/classes/rules';
 import { backgroundEquipmentOptions } from './background-equipment';
@@ -133,7 +134,14 @@ export function choiceGroups(c: Character, catalog: ChoiceCatalog, selected: Sel
     if (['Barbarian', 'Fighter', 'Paladin', 'Ranger', 'Rogue'].includes(cls)) {
         const count = cls === 'Fighter' ? 3 + Number(lv >= 4) + Number(lv >= 10) + Number(lv >= 16) : cls === 'Barbarian' ? 2 + Number(lv >= 4) + Number(lv >= 10) : 2;
         const weapons = catalog.items.filter(w => w.category === 'weapon' && w.mastery.length > 0 && (cls !== 'Barbarian' || w.subcategory.includes('近戰')) && (cls !== 'Rogue' || w.subcategory.includes('簡易') || w.properties.some(p => /^(finesse|light)/i.test(p))));
-        simple('mastery', '武器精通', 1, count, weapons.map(w => ({ id: w.id, name: w.name, detail: `${w.eng_name} · ${w.mastery.map(masteryLabel).join('、')}` })), { replace: { when: 'long', count: ['Barbarian', 'Fighter'].includes(cls) ? 1 : 99 } });
+        simple('mastery', '武器精通', 1, count, weapons.map(w => ({
+            id: w.id, name: w.name, detail: [w.eng_name, w.mastery.map(masteryLabel).join('、')].filter(Boolean).join(' · '),
+            weaponNotes: {
+                damage: [w.damage_dice, damageLabel(w.damage_type)].filter(Boolean).join(' '),
+                mastery: w.mastery.map(k => masteryInfo(k)?.note).filter(Boolean).join(' '),
+                properties: w.properties.map(propertyDetail),
+            },
+        })), { replace: { when: 'long', count: ['Barbarian', 'Fighter'].includes(cls) ? 1 : 99 } });
     }
     if (cls === 'Barbarian')
         skill('primal-skill', '原初知識 · 技能', 3, 1, skillOptions.filter(s => CLASSES.find(x => x.en === cls)!.skillChoices.map(skillLabel).includes(s.name)));

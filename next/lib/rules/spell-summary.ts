@@ -1,14 +1,10 @@
+import { damageNames } from './damage-labels';
+export { damageNames } from './damage-labels';
 import { spellCombat, type SpellCombat, type SpellEffect } from '@/lib/catalog/spell-combat';
 import type { Character, Spell } from '@/lib/domain/character';
 import { abilityKey, equipmentAttackBonus, equipmentSpellDcBonus } from './equipment-effects';
 import { combatStats } from './combat-rolls';
 import { spellAttackFor, spellSaveDcFor } from './ability';
-
-export const damageNames: Record<string, string> = {
-  radiant: '光耀', necrotic: '黯蝕', fire: '火焰', cold: '寒冷', lightning: '閃電',
-  thunder: '雷鳴', acid: '強酸', poison: '毒素', psychic: '心靈', force: '力場',
-  piercing: '穿刺', bludgeoning: '鈍擊', slashing: '揮砍', healing: '治療',
-};
 
 const saveNames: Record<string, string> = {
   strength: '力量', dexterity: '敏捷', constitution: '體質', intelligence: '智力', wisdom: '感知', charisma: '魅力',

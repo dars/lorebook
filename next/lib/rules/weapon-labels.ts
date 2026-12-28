@@ -1,4 +1,6 @@
-import type { CharacterFeature } from '@/lib/domain/character';
+import weapons from '@/lib/catalog/weapons.json';
+import { damageLabel } from './damage-labels';
+import type { CharacterFeature, Equipment } from '@/lib/domain/character';
 
 // 顯示層共用譯名，保留英文識別字供舊角色與攻擊規則比對。效果摘要依 SRD 5.2.1 第 91 頁。
 const masteries = {
@@ -27,25 +29,83 @@ export function masteryDetail(value: string) {
   return m ? masteryLabel(value) + '：' + m.note : value;
 }
 
-export function featureDescription(f: CharacterFeature) {
-  if (f.isCustom || !(f.progressionSource === 'mastery' || f.name.startsWith('武器精通'))) return f.description;
-  return f.description.split(/( · |、)/).map(masteryLabel).join('');
-}
-
 const properties = new Map(Object.entries({
   finesse: '靈巧', versatile: '多用途', thrown: '投擲', light: '輕型', heavy: '重型',
   'two-handed': '雙手', reach: '觸及', ammunition: '彈藥', loading: '裝填',
   special: '特殊', range: '射程', reload: '再裝填', burst: '連發',
 }));
 
-export function propertyLabel(value: string) {
+function parseProperty(value: string) {
+  const text = value.trim().replace(/^靈活/, '多用途');
+  const translated = [...properties].find(([, name]) => text === name || text.startsWith(name + ' (') || text.startsWith(name + '('));
+  value = translated ? translated[0] + text.slice(translated[1].length) : value;
   const match = /^([a-z-]+|two handed)(\s*\(.*\))?$/i.exec(value.trim());
-  if (!match) return value;
+  if (!match) return;
   const key = match[1].toLowerCase().replace(' ', '-');
   const cn = properties.get(key);
-  if (!cn) return value;
+  if (!cn) return;
   const en = key[0].toUpperCase() + key.slice(1);
   const detail = match[2]?.trim().slice(1, -1).replace(/^range\s+/i, '');
   const extra = detail && (key === 'thrown' || key === 'ammunition') ? '射程 ' + detail + ' 呎' : detail;
-  return cn + '（' + en + '）' + (extra ? ' ' + extra : '');
+  return { key, detail, label: cn + '（' + en + '）' + (extra ? ' ' + extra : '') };
+}
+
+export const propertyLabel = (value: string) => parseProperty(value)?.label ?? value;
+
+const notes: Record<string, string> = {
+  finesse: '可選力量或敏捷，命中與傷害須使用同一屬性。',
+  versatile: '雙手持用進行近戰攻擊時，改用較高的傷害骰。',
+  thrown: '可擲出進行遠程攻擊。超過一般射程時攻擊擲骰具有劣勢，不能超過最大射程。',
+  light: '自己的回合以此武器執行攻擊動作後，可用附贈動作以另一把輕型武器額外攻擊一次，傷害只計入負的屬性調整值。',
+  heavy: '近戰武器要求力量至少 13，遠程武器要求敏捷至少 13，未達要求時攻擊擲骰具有劣勢。',
+  'two-handed': '攻擊時須雙手持用。',
+  reach: '以此武器攻擊或決定機會攻擊的觸及範圍時，觸及距離增加 5 呎。',
+  ammunition: '每次攻擊消耗一份彈藥。超過一般射程時攻擊擲骰具有劣勢，不能超過最大射程。',
+  loading: '每次使用動作、附贈動作或反應射擊時，最多只能發射一發。',
+  special: '詳見武器說明。',
+};
+
+export function propertyDetail(value: string) {
+  const prop = parseProperty(value);
+  if (!prop) return value;
+  if (prop.key === 'versatile' && prop.detail) {
+    return '多用途（Versatile）：雙手持用進行近戰攻擊時，傷害骰改為 ' + prop.detail + '。';
+  }
+  return [prop.label, notes[prop.key]].filter(Boolean).join('：');
+}
+
+// 舊裝備未保存精通。只在顯示時查詢隨站發佈的 SRD 5.2.1 武器表，不寫回角色。
+const byName = new Map(weapons.flatMap(w => [[w.nameEn.toLowerCase(), w], [w.name, w]] as const));
+function lookup(name: string) {
+  return byName.get(name.trim().replace(/\s*\+[1-3]$/, '').toLowerCase());
+}
+
+export function weaponInfo(item: Pick<Equipment, 'name' | 'nameEn' | 'properties' | 'damageType' | 'source' | 'catalogRef'>) {
+  const row = item.source === 'catalog' || item.catalogRef
+    ? lookup(item.nameEn) ?? lookup(item.catalogRef) ?? lookup(item.name)
+    : undefined;
+  return {
+    properties: item.properties.length ? item.properties : row?.properties ?? [],
+    damageType: item.damageType || row?.damageType || '',
+    mastery: row?.mastery,
+    nameEn: row?.nameEn || item.nameEn,
+  };
+}
+
+export function featureDescription(f: CharacterFeature) {
+  if (f.isCustom || !(f.progressionSource === 'mastery' || f.name.startsWith('武器精通'))) return f.description;
+  const row = lookup(f.nameEn);
+  const chunks = f.description.split(/ · |、/);
+  const keys = chunks.flatMap(part => {
+    const info = masteryInfo(part.match(/^.+（([^）]+)）$/)?.[1] ?? part);
+    return info ? [info.en] : [];
+  });
+  if (!keys.length) return f.description;
+  const extra = chunks.filter(part => part !== row?.nameEn && !keys.some(k => part === k || part === masteryLabel(k)));
+  return [
+    row && [row.nameEn, row.damage, damageLabel(row.damageType)].join(' '),
+    ...keys.map(masteryDetail),
+    ...(row?.properties ?? []).map(propertyDetail),
+    ...extra,
+  ].filter(Boolean).join('\n');
 }

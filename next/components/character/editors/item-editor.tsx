@@ -1,5 +1,7 @@
 'use client';
 
+import { weaponDamageTypes, damageKey, damageLabel } from '@/lib/rules/damage-labels';
+import { weaponInfo, propertyDetail, masteryDetail } from '@/lib/rules/weapon-labels';
 import { useId, useState } from 'react';
 
 import { EditorSheet, FieldLabel } from '@/components/ui/editor-sheet';
@@ -17,13 +19,6 @@ import { canEquip } from '@/lib/rules/equipment-effects';
  * 任務物品（quest）是一個旗標而非型別：刪除需確認、用罄保留、不可販售。
  */
 /** 值存英文碼（與內容庫一致），顯示用規則書中文譯名。 */
-const DAMAGE_TYPES: [string, string][] = [
-  ['bludgeoning', '鈍擊'], ['piercing', '穿刺'], ['slashing', '劈砍'],
-  ['fire', '火焰'], ['cold', '寒冰'], ['lightning', '閃電'], ['thunder', '轟雷'],
-  ['acid', '強酸'], ['poison', '毒素'], ['necrotic', '黯蝕'],
-  ['radiant', '光耀'], ['psychic', '心靈'], ['force', '力場'],
-];
-
 const ITEM_TYPES: { v: Equipment['itemType']; label: string }[] = [
   { v: 'weapon', label: '武器' },
   { v: 'armor', label: '護甲' },
@@ -64,6 +59,7 @@ export function ItemEditor({
 }) {
   const [v, setV] = useState<Equipment | null>(null);
   const item = v ?? initial ?? emptyItem();
+  const weapon = weaponInfo(item);
   const set = <K extends keyof Equipment>(k: K, val: Equipment[K]) =>
     setV({ ...item, [k]: val });
 
@@ -174,18 +170,18 @@ export function ItemEditor({
           <div className="mt-2">
             <span className="mb-1 block text-small text-text-secondary">傷害類型</span>
             <div className="flex flex-wrap gap-1.5">
-              {DAMAGE_TYPES.map(([code, label]) => (
+              {weaponDamageTypes.map((code) => (
                 <button
                   key={code}
                   type="button"
-                  onClick={() => set('damageType', item.damageType === code ? '' : code)}
+                  onClick={() => set('damageType', damageKey(item.damageType) === code ? '' : code)}
                   className={`min-h-9 rounded-chip border px-2.5 text-small ${
-                    item.damageType === code
+                    damageKey(item.damageType) === code
                       ? 'border-gold bg-gold/10 text-gold'
                       : 'border-border-2 text-text-secondary'
                   }`}
                 >
-                  {label}
+                  {damageLabel(code)}
                 </button>
               ))}
             </div>
@@ -198,9 +194,13 @@ export function ItemEditor({
               className="mt-1 size-4 accent-[#c9a84c]"
             />
             <span className="text-small leading-relaxed text-text-light">
-              靈巧（finesse）：命中/傷害取力量或敏捷較高者
+              {propertyDetail('finesse')}
             </span>
           </label>
+          <div className="mt-2 space-y-1 text-small leading-relaxed text-text-secondary">
+            {weapon.properties.filter(p => !/^finesse$|^靈巧$/i.test(p)).map(p => <p key={p}>{propertyDetail(p)}</p>)}
+            {weapon.mastery && <p>武器精通（須習得） · {masteryDetail(weapon.mastery)}</p>}
+          </div>
         </div>
       )}
 

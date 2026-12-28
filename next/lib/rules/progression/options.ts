@@ -10,6 +10,8 @@ export type Option = {
     requires?: string;
     level?: number;
     priceCp?: number;
+    /** 僅供選單顯示，避免將完整規則寫進特性快照。 */
+    weaponNotes?: { damage: string; mastery: string; properties: string[] };
 };
 export const opts = (pairs: string[]): Option[] => pairs.map((v) => { const [id, name, detail] = v.split('|'); return { id, name: name ?? id, detail }; });
 export const STYLES = opts([

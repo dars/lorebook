@@ -1,4 +1,5 @@
-import { featureDescription, propertyLabel } from '@/lib/rules/weapon-labels';
+import { damageLabel } from '@/lib/rules/damage-labels';
+import { featureDescription, propertyDetail, masteryDetail, weaponInfo } from '@/lib/rules/weapon-labels';
 import { skillLabel } from '@/lib/rules/skill-label';
 import { featEffectLabel } from '@/lib/feats/effects';
 import { equipmentStats, EQUIPMENT_ABILITIES, abilityEquipmentSources, equipmentEffectLabel, effectiveSavingThrow } from '@/lib/rules/equipment-effects';
@@ -10,7 +11,7 @@ import type { ReactNode } from 'react';
 
 import { hitDiceRemaining, type Character, type Spell } from '@/lib/domain/character';
 import { computeAc, featureArmorViolation } from '@/lib/rules/ac';
-import { attackEntries } from '@/lib/rules/attacks';
+import { attackEntries, weaponMastery } from '@/lib/rules/attacks';
 import { spellPreparationSummary } from '@/lib/rules/spell-preparation';
 import { COIN_SPECS, CoinIcon } from './coins';
 import { CharacterSessionTracker } from './character-session-tracker';
@@ -105,7 +106,7 @@ export function CharacterPrintSheet({ c }: { c: Character }) {
         <div>
           <Section title="武器與攻擊">
             <table><colgroup><col style={{ width: '35%' }} /><col style={{ width: '15%' }} /><col style={{ width: '50%' }} /></colgroup><thead><tr><th>攻擊</th><th>命中</th><th>傷害</th></tr></thead><tbody>
-              {attackEntries(c).map((attack, i) => <tr key={i}><td>{attack.name}</td><td>{attack.hitBonus === null ? '—' : sign(attack.hitBonus)}</td><td>{[attack.damage, attack.damageType].filter(Boolean).join(' ') || '—'}</td></tr>)}
+              {attackEntries(c).map((attack, i) => <tr key={i}><td>{attack.name}</td><td>{attack.hitBonus === null ? '—' : sign(attack.hitBonus)}</td><td>{[attack.damage, damageLabel(attack.damageType)].filter(Boolean).join(' ') || '—'}</td></tr>)}
             </tbody></table>
           </Section>
           {caster && <Section title="施法數值"><p>{c.spellcastingAbility || '—'} · 法術 DC {effectiveSpellDc(c)} · 命中 {sign(equipmentStats(c).spellAttack)}</p></Section>}
@@ -130,7 +131,7 @@ export function CharacterPrintSheet({ c }: { c: Character }) {
         <p className={styles.meta}>金錢與數量為起始值；空欄供記錄目前餘額、數量或裝備狀態。</p>
         <div className={styles.coins}>{COIN_SPECS.map(({ code, label }) => <div key={code}><small>{label}</small><span><CoinIcon code={code} /> {c.currency[code]}</span><div><WriteLine /></div></div>)}</div>
         <table className={styles.inventory}><colgroup><col style={{ width: '25%' }} /><col style={{ width: '8%' }} /><col style={{ width: '12%' }} /><col style={{ width: '15%' }} /><col style={{ width: '40%' }} /></colgroup><thead><tr><th>物品</th><th>起始<small>數量</small></th><th className={styles.handwriteCell}>目前數量</th><th>裝備狀態</th><th>說明</th></tr></thead><tbody>
-          {c.equipment.map((item, i) => <tr key={i}><td>{item.name}{item.nameEn && <small>{item.nameEn}</small>}</td><td>{item.quantity}</td><td className={styles.handwriteCell} /><td>{[item.equipped && '已裝備', item.requiresAttunement && (item.attuned ? '已同調' : '待同調'), item.quest && '任務'].filter(Boolean).join('、') || '—'}<div><WriteLine /></div></td><td>{[item.type, item.damage, item.damageType, ...item.properties.map(propertyLabel), ...(item.effects ?? []).map(equipmentEffectLabel), item.description].filter(Boolean).join(' · ') || '—'}</td></tr>)}
+          {c.equipment.map((item, i) => <tr key={i}><td>{item.name}{item.nameEn && <small>{item.nameEn}</small>}</td><td>{item.quantity}</td><td className={styles.handwriteCell} /><td>{[item.equipped && '已裝備', item.requiresAttunement && (item.attuned ? '已同調' : '待同調'), item.quest && '任務'].filter(Boolean).join('、') || '—'}<div><WriteLine /></div></td><td>{inventoryDescription(c, item)}</td></tr>)}
           {c.equipment.length === 0 && <tr><td colSpan={5}>沒有物品</td></tr>}
         </tbody></table>
         {c.equipment.flatMap((item, i) => (item.resources ?? []).map((resource, j) => <p key={`${i}-${j}`} className={styles.meta}>{item.name} · {resource.name}：起始 {resource.current} / {resource.max} · {resource.recovery === 'long' ? '長休回復' : '手動回復（例如黎明）'} · 目前 <WriteLine /></p>))}
@@ -185,4 +186,16 @@ function PrintSpell({ spell }: { spell: Spell }) {
     {sourceFootnote && <p className={styles.meta}>來源：{sourceFootnote}</p>}
     {spell.rulesSource && <p className={styles.meta}>規則來源：{spell.rulesSource.edition} · {spell.rulesSource.source}</p>}
   </PrintEntry>;
+}
+
+function inventoryDescription(c: Character, item: Character['equipment'][number]) {
+  const info = item.itemType === 'weapon' ? weaponInfo(item) : undefined;
+  const learned = info && weaponMastery(c, info.nameEn).mastery;
+  const mastery = learned || info?.mastery;
+  return [
+    item.type, item.damage, damageLabel(info?.damageType || item.damageType),
+    ...(info?.properties ?? item.properties).map(propertyDetail),
+    mastery && (learned ? '已精通 · ' : '精通（須習得） · ') + masteryDetail(mastery),
+    ...(item.effects ?? []).map(equipmentEffectLabel), item.description,
+  ].filter(Boolean).join(' · ') || '—';
 }

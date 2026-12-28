@@ -1,5 +1,6 @@
 'use client';
-import { propertyLabel, masteryDetail, masteryLabel } from '@/lib/rules/weapon-labels';
+import { damageLabel } from '@/lib/rules/damage-labels';
+import { weaponInfo, propertyDetail, masteryDetail, masteryLabel } from '@/lib/rules/weapon-labels';
 import { ClassPowers } from '@/components/classes/class-powers';
 
 import {WarlockPowers} from './warlock-powers';
@@ -50,12 +51,18 @@ const OTHER_ACTIONS: OtherAction[] = [
   { cn: '使用物品', en: 'Use Object', effect: '互動物件', desc: '與一件物品互動或使用其特殊功能。' },
 ];
 
-function attackCard(a: AttackEntry, i: number) {
+function attackCard(a: AttackEntry, i: number, c: Character) {
+  const item = a.equipmentIndex === undefined ? undefined : c.equipment[a.equipmentIndex];
+  const info = item && weaponInfo(item);
+  const properties = info?.properties ?? a.properties.filter(p => p !== a.damageType + ' 傷害');
+  const mastery = a.mastery || info?.mastery;
+  const type = damageLabel(a.damageType || info?.damageType);
   return <div key={`${a.name}-${i}`}>
     <EntryCard badge="攻" title={a.quantity > 1 ? `${a.name} ×${a.quantity}` : a.name} subtitle={a.nameEn}
+      detail={type && <span className="mt-1 block text-small text-text-secondary">{type}</span>}
       meta={a.hitBonus === null ? null : `命中 ${a.hitBonus >= 0 ? '+' : ''}${a.hitBonus}`} value={a.damage}
       valueClass={a.damage ? damageClass(a.damageType) : 'text-gold-dim'}
-      description={[...a.properties.map(propertyLabel), a.mastery ? '武器精通 · ' + masteryDetail(a.mastery) : ''].filter(Boolean).join(' · ')||null} emphasizeBadge>
+      description={[...properties.map(propertyDetail), mastery ? (a.mastery ? '已精通 · ' : '武器精通（須習得） · ') + masteryDetail(mastery) : ''].filter(Boolean).join('\n\n')||null} emphasizeBadge>
       {a.divineStrike && (
         <>
           <p className="text-ui text-text-primary">
@@ -184,7 +191,7 @@ export function ActionsSection({
   const bonusFeatures = classActions.filter(a => a.kind === 'bonus');
   const freeFeatures = classActions.filter(a => a.kind === 'free');
   const featureCard = (a: (typeof classActions)[number]) => <EntryCard key={a.nameEn} badge={a.kind === 'bonus' ? '贈' : '職'} title={a.name} subtitle={a.nameEn} meta={a.meta} value={a.value} description={a.description} />;
-  const attacks = attackEntries(c);
+  const attacks = attackEntries(c, true);
   const cantrips = c.cantrips;
   const preparedSpells = c.spells.filter((s) => s.level > 0 && s.prepared);
   const actionSpells = preparedSpells.filter((s) => s.castKind === 'action');
@@ -208,7 +215,7 @@ export function ActionsSection({
             open={!collapsed.has('cat.attack')}
             onToggle={() => toggle('cat.attack')}
           >
-            {attacks.map(attackCard)}
+            {attacks.map((a, i) => attackCard(a, i, c))}
           </Category>
 
           {isCaster && (

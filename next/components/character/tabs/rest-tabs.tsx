@@ -1,4 +1,7 @@
 'use client';
+import { damageLabel } from '@/lib/rules/damage-labels';
+import { weaponMastery } from '@/lib/rules/attacks';
+import { weaponInfo, propertyLabel, masteryLabel, propertyDetail, masteryDetail } from '@/lib/rules/weapon-labels';
 import { canEquip, equipmentEffectActive, equipmentEffectLabel } from '@/lib/rules/equipment-effects';
 import { combatStats } from '@/lib/rules/combat-rolls';
 
@@ -212,7 +215,7 @@ export function InventoryTab({
           </p>
         ) : (
           <EquipmentGroups
-            equipment={c.equipment}
+            character={c}
             onToggleEquipped={onToggleEquipped}
             onUseConsumable={onUseConsumable}
             onEditItem={onEditItem}
@@ -376,20 +379,20 @@ function ProfRow({ label, items }: { label: string; items: string[] }) {
  * 編輯走「點整列」，刪除放在編輯面板裡（最不可逆的動作不該在列上待命）。
  */
 function EquipmentGroups({
-  equipment,
+  character,
   onToggleEquipped,
   onUseConsumable,
   onEditItem,
   onAdjustEquipmentResource,
 }: {
-  equipment: Character['equipment'];
+  character: Character;
   onToggleEquipped?: (i: number) => void;
   onUseConsumable?: (i: number) => void;
   onEditItem?: (i: number) => void;
   onAdjustEquipmentResource?: (itemIndex: number, resourceIndex: number, delta: number) => void;
 }) {
   // 保留原索引：所有回呼都以物品欄的索引為準。
-  const indexed = equipment.map((item, i) => ({ item, i }));
+  const indexed = character.equipment.map((item, i) => ({ item, i }));
   const groups = [
     { cn: '已裝備', en: 'EQUIPPED', icon: 'shield' as const, rows: indexed.filter((x) => x.item.equipped) },
     { cn: '攜帶中', en: 'CARRIED', icon: 'pack' as const, rows: indexed.filter((x) => !x.item.equipped) },
@@ -410,6 +413,7 @@ function EquipmentGroups({
           <div className="flex flex-col gap-1.5">
             {g.rows.map(({ item, i }) => (
               <EquipmentRow
+                character={character}
                 key={`${item.name}-${i}`}
                 item={item}
                 onEdit={onEditItem && (() => onEditItem(i))}
@@ -435,12 +439,14 @@ function EquipmentGroups({
 }
 
 function EquipmentRow({
+  character,
   item,
   onToggleEquipped,
   onUse,
   onEdit,
   onAdjustResource,
 }: {
+  character: Character;
   item: Character['equipment'][number];
   onToggleEquipped?: () => void;
   onUse?: () => void;
@@ -449,8 +455,12 @@ function EquipmentRow({
 }) {
   // 副標：優先用物品自帶的顯示字串，沒有就由機制欄位湊一句。
   // 「一把劍」與「一把 1d8 劈砍的劍」在跑團中不是同一個資訊量。
-  const subtitle =
-    item.type ||
+  const weapon = item.itemType === 'weapon' ? weaponInfo(item) : undefined;
+  const learned = weapon && weaponMastery(character, weapon.nameEn).mastery;
+  const mastery = learned || weapon?.mastery;
+  const subtitle = weapon
+    ? [item.type || '武器', item.damage, damageLabel(weapon.damageType)].filter(Boolean).join(' ')
+    : item.type ||
     [
       ITEM_TYPE_CN[item.itemType],
       item.damage && `${item.damage}${item.damageType ? ` ${item.damageType}` : ''}`,
@@ -482,7 +492,7 @@ function EquipmentRow({
           </span>
         )}
         {subtitle && (
-          <span className="block truncate text-small text-text-secondary">
+          <span className="block break-words text-small text-text-secondary">
             {subtitle}
           </span>
         )}
@@ -536,6 +546,19 @@ function EquipmentRow({
         </button>
       )}
 
+      {weapon && (weapon.properties.length > 0 || mastery) && (
+        <details className="w-full min-w-0 border-t border-border text-small">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-gold">
+            <span className="min-w-0 break-words">
+              {[...weapon.properties.map(propertyLabel), mastery && (learned ? '已精通 · ' : '須習得 · ') + masteryLabel(mastery)].filter(Boolean).join('、')}
+            </span>
+          </summary>
+          <div className="space-y-2 pb-1 leading-relaxed text-text-secondary">
+            {weapon.properties.map(prop => <p key={prop}>{propertyDetail(prop)}</p>)}
+            {mastery && <p>{masteryDetail(mastery)}</p>}
+          </div>
+        </details>
+      )}
       {item.resources?.map((resource, index) => <div key={index} className="flex w-full flex-wrap items-center gap-2 border-t border-border pt-2 text-small">
         <span className="min-w-0 flex-1 text-text-primary">{resource.name} · {resource.current} / {resource.max}<span className="block text-text-secondary">{resource.recovery === 'long' ? '長休回復' : '手動回復（例如黎明）'}{!equipmentEffectActive(item) && ' · 未啟用'}</span></span>
         {onAdjustResource && <>
