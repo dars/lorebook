@@ -39,15 +39,21 @@
 - **THEN** 內容來自網路而非快取，且快取被更新
 
 ### Requirement: 認證與即時性資料不得快取
-對 Supabase 的請求、`/api/*` 端點，以及分享檢視頁（`/v/:token`）SHALL NOT 被
-service worker 快取。
+對 Supabase 的請求、`/api/*` 端點，以及角色分享（`/v/:token`）與自創分享（`/h/:token`）
+的頁面導覽和 RSC 請求，service worker SHALL NOT 讀取或寫入快取。
 
-分享檢視必須是即時活資料（見 `character-share`）；認證回應快取後會造成登入
+分享檢視必須是即時活資料（見 `character-share` 與 `homebrew-share`）；認證回應快取後會造成登入
 狀態的假象。
 
 #### Scenario: 分享頁不使用快取
 - **WHEN** 離線狀態下開啟分享檢視連結
 - **THEN** 不呈現任何快取內容，而是說明目前無法取得
+
+#### Scenario: 自創分享撤銷後不得回退到舊版快取
+- **GIVEN** 舊版曾快取自創分享，且作者已撤銷該連結
+- **WHEN** 新版 service worker 接管後，使用者離線重開該頁或透過 RSC 導覽
+- **THEN** 兩種請求都不得回傳舊分享內容
+- **AND** 恢復連線後重新開啟時顯示連結失效
 
 ### Requirement: 離線狀態與資料時點可見
 當頁面內容來自快取時，系統 SHALL 明確標示目前為離線狀態，並 SHALL 標示該內容

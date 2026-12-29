@@ -101,8 +101,12 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   // 永不快取：kill switch 與版本查詢必須永遠走網路，否則就關不掉自己；
-  // 分享檢視必須是即時活資料（character-share 規格）。
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/v/')) return;
+  // 角色與自創分享隨時可能撤銷，導覽與 RSC 都不能回退到舊快取。
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/v/') ||
+    url.pathname.startsWith('/h/')
+  ) return;
 
   if (isStatic(url)) {
     event.respondWith(safely(request, () => cacheFirst(event, request)));

@@ -85,7 +85,7 @@ Non-Goals。等到要做可寫時再引入 IndexedDB，屆時 (A) 仍然是 shel
 | 導覽（HTML document） | NetworkFirst，失敗回退快取 | 要新的，但沒有就給舊的 |
 | RSC（`?_rsc=` 或 `RSC: 1`） | NetworkFirst，失敗回退快取 | 同上，分頁切換走這條 |
 | Supabase / `/api/*` | 不快取 | 認證與即時性，快取只會製造假象 |
-| `/v/:token`（分享檢視） | 不快取 | 即時活資料是刻意設計 |
+| `/v/:token`、`/h/:token`（角色與自創分享） | 導覽與 RSC 一律交由瀏覽器處理 | 作者可隨時撤銷，故在選擇快取策略前即排除，舊快取也不回讀 |
 
 ### D4：離線的判定沿用「最近一次請求的成敗」，不用 `navigator.onLine`
 
